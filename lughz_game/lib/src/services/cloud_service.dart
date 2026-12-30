@@ -251,6 +251,22 @@ class CloudService {
         caseSensitive: false,
       ).hasMatch(normalizeEmail(email));
 
+  /// Starts Google's hosted OAuth account chooser and returns to the app.
+  /// The Google provider must be enabled in the linked Supabase project.
+  static Future<void> signInWithGoogle() async {
+    final c = client;
+    if (c == null) {
+      throw StateError(configured ? 'تعذر تهيئة الاتصال السحابي.' : configurationError);
+    }
+    final launched = await c.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: 'io.supabase.flutter://login-callback/',
+    );
+    if (!launched) {
+      throw StateError('تعذر فتح نافذة تسجيل الدخول عبر Google.');
+    }
+  }
+
   static Future<void> sendEmailCode(String email, {bool shouldCreateUser = true}) async {
     final c = client;
     if (c == null) {
