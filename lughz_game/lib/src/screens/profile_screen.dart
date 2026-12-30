@@ -93,7 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await CloudService.signInWithGoogle();
       if (mounted) {
         setState(() => _message =
-            'اختر حساب Google، وستعود إلى اللعبة تلقائياً بعد تأكيد الدخول.');
+            'تم تسجيل الدخول عبر Google. جارٍ استرجاع تقدمك ومزامنته.');
       }
     } catch (error) {
       if (mounted) {
