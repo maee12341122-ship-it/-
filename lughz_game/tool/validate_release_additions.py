@@ -131,6 +131,11 @@ try:
            and "_compareWorldProgression" in catalogue
            and "isWorldCrosswordBonus" in catalogue
            and "levelSequenceNumber(level)" in catalogue)
+    record("difficulty reordering preserves previously unlocked player stages",
+           "wasUnlockedBefore" in catalogue
+           and "legacyPrevious.every" in catalogue)
+    record("only one Google sign-in implementation is declared",
+           cloud.count("static Future<void> signInWithGoogle()") == 1)
     record("local and remote stage headers show the new progression sequence",
            "levelSequenceNumber(level)" in puzzle_screen
            and "levelSequenceNumber(level)" in remote_puzzle_screen)
