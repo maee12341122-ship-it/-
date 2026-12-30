@@ -132,10 +132,8 @@ def main() -> None:
         check(bool(stage.get('second', '').strip()), stage, 'missing second hint')
         check(stage.get('second') != stage.get('hint'), stage, 'second hint repeats first hint')
         check(1 <= stage['difficulty'] <= 5, stage, 'difficulty outside 1..5')
-        expected_difficulty = (4 + ((stage['number'] // 10) % 2)) if stage['world'] == 16 else min(5, 1 + (stage['number'] - 1) // 10)
+        expected_difficulty = min(5, 1 + (stage['number'] - 1) // 10)
         check(stage['difficulty'] == expected_difficulty, stage, f'difficulty progression should be {expected_difficulty}')
-        if stage['world'] == 16:
-            check(stage['difficulty'] in (4, 5), stage, 'championship difficulty must be 4 or 5')
 
         typ = stage['type']
         if typ in {'pictureWord', 'letterGrid', 'proverb', 'crossword', 'treasure', 'password'}:
@@ -191,6 +189,11 @@ def main() -> None:
         if semantic_error:
             check(False, stage, semantic_error)
 
+    for world in range(17, 21):
+        modes = collections.Counter(stage['type'] for stage in stages if stage['world'] == world)
+        if len(modes) != len(GEN.ACTIVE_TYPE_ORDER) or max(modes.values()) - min(modes.values()) > 1:
+            errors.append(f'world {world}: newly generated modes are not evenly distributed: {dict(modes)}')
+
     for world in range(1, 21):
         legacy_types = collections.Counter(
             next((key for key, value in GEN.DB_TYPE.items() if value == row['type']), row['type'])
@@ -214,7 +217,7 @@ def main() -> None:
     print(f'Worlds: 20; stages per world: 50; active puzzle modes per world: {len(GEN.ACTIVE_TYPE_ORDER)} (minimum 2 each)')
     print('Type-specific checks: distinct choices, sequence semantics, word letters, pair maps, selection indexes, order lists, memory pairs, maze solution routes')
     print('Uniqueness checks: generated IDs, titles and clues; difficulty bands per stage')
-    print('Difficulty: 1–5; world 16: 4–5')
+    print('Difficulty: all 20 worlds progress through the same 1–5 bands')
 
 
 if __name__ == '__main__':
