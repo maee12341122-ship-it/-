@@ -57,6 +57,10 @@ try:
     sql026 = read("supabase/migrations/026_profile_rls_with_check_initplan.sql")
     sql027 = read("supabase/migrations/027_merge_published_admin_read_policies.sql")
     sql028 = read("supabase/migrations/028_admin_cms_game_types_alignment.sql")
+    sql029 = read("supabase/migrations/029_rebalance_puzzle_mode_distribution.sql")
+    catalogue = read("lib/src/content.dart")
+    puzzle_screen = read("lib/src/screens/puzzle_screen.dart")
+    remote_puzzle_screen = read("lib/src/screens/remote_puzzle_screen.dart")
     pubspec = read("pubspec.yaml")
     codemagic = read("codemagic.yaml")
     readme = read("README.md")
@@ -106,6 +110,30 @@ try:
            and all(f"'{name}'" not in cms_new_allowlist for name in [
                "number_pattern", "math_challenge", "sequence_challenge",
            ]))
+    level_values_029 = sql029.split(
+        ") as r(id, game_type, difficulty, title, clue, public_payload, hint_first, hint_second)",
+        1,
+    )[0]
+    answer_values_029 = sql029.split("insert into private.level_answers", 1)[-1].split(
+        ") as seed(id, answer)", 1,
+    )[0]
+    record("029 rebalances generated active puzzle modes in a forward-only transaction",
+           transaction_ok(sql029)
+           and len(re.findall(r"(?im)^\\s*\\('W\\d{2}L\\d{2}'", level_values_029)) == 867
+           and len(re.findall(r"(?im)^\\s*\\('W\\d{2}L\\d{2}'", answer_values_029)) == 867
+           and "is_live_managed = false" in sql029
+           and "private.level_answers" in sql029)
+    record("029 never deletes player progress or changes stable IDs/level slots",
+           "delete from" not in sql029.lower()
+           and not re.search(r"(?im)^\\s*set\\s+(id|level_number)\\s*=", sql029))
+    record("app progression orders main stages by difficulty and keeps bonus crosswords last",
+           "levelsForWorld(int worldId)" in catalogue
+           and "_compareWorldProgression" in catalogue
+           and "isWorldCrosswordBonus" in catalogue
+           and "levelSequenceNumber(level)" in catalogue)
+    record("local and remote stage headers show the new progression sequence",
+           "levelSequenceNumber(level)" in puzzle_screen
+           and "levelSequenceNumber(level)" in remote_puzzle_screen)
     record("README and build guide document the migration sequence through 028",
            "001" in readme and "028" in readme and "028" in build_guide)
     record("Flutter gitignore is at the project root and excludes local configuration",
