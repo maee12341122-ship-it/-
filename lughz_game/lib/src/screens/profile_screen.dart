@@ -130,7 +130,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() { _awaitingCode = true; _message = 'أرسلنا رمز الدخول إلى بريدك.'; });
     } catch (error) {
-      if (mounted) setState(() => _message = 'تعذر إكمال العملية الآن. تحقق من البريد أو الرمز وحاول مجددًا.');
+      if (mounted) {
+        setState(() => _message = CloudService.authErrorForUi(error));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
