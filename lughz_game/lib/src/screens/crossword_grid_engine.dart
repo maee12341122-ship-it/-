@@ -604,77 +604,95 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
     );
   }
 
-  Widget _picture() {
+  Widget _picture({double size = 50}) {
     final path = widget.level.imageUrl.trim();
     if (path.isEmpty) {
       return Container(
-        height: 156,
+        width: size,
+        height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: LughzTheme.panel,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(13),
         ),
-        child: Text(widget.level.emoji, style: const TextStyle(fontSize: 66)),
+        child: Text(
+          widget.level.emoji,
+          style: TextStyle(fontSize: size * .62),
+        ),
       );
     }
     final isAsset = path.startsWith('assets/');
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(13),
       child: SizedBox(
-        width: double.infinity,
-        height: 176,
+        width: size,
+        height: size,
         child: Image(
           image: isAsset ? AssetImage(path) : NetworkImage(path),
-          fit: BoxFit.contain,
+          fit: BoxFit.cover,
           errorBuilder: (context, error, stack) => Container(
             color: LughzTheme.panel,
             alignment: Alignment.center,
-            child: Text(widget.level.emoji,
-                style: const TextStyle(fontSize: 62)),
+            child: Text(
+              widget.level.emoji,
+              style: TextStyle(fontSize: size * .62),
+            ),
           ),
         ),
       ),
     );
   }
 
+  /// The clue selector stays on one horizontal line. It can be swiped sideways
+  /// on narrow phones, but never pushes the board or letter bank below the fold.
   Widget _entrySelector() {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 7,
-      runSpacing: 7,
-      children: _layout.entries.map((entry) {
-        final solved = _solvedEntries.contains(entry.id);
-        final active = _activeEntry?.id == entry.id;
-        final label = '${entry.direction == CrosswordDirection.across ? 'أفقي' : 'عمودي'} ${entry.length}';
-        return ChoiceChip(
-          selected: active,
-          onSelected: solved || _busy ? null : (_) => _selectEntry(entry),
-          avatar: Icon(
-            solved ? Icons.check_circle_rounded : Icons.extension_rounded,
-            size: 15,
-            color: solved ? LughzTheme.mint : LughzTheme.gold,
-          ),
-          label: Text(label),
-          selectedColor: LughzTheme.mint.withOpacity(.22),
-          backgroundColor: LughzTheme.panel,
-          labelStyle: TextStyle(
-            color: solved ? LughzTheme.mint : Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 11,
-          ),
-          side: BorderSide(
-            color: active
-                ? LughzTheme.mint
-                : Colors.white.withOpacity(.10),
-          ),
-        );
-      }).toList(),
+    return SizedBox(
+      height: 35,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: _layout.entries.map((entry) {
+            final solved = _solvedEntries.contains(entry.id);
+            final active = _activeEntry?.id == entry.id;
+            final label =
+                '${entry.direction == CrosswordDirection.across ? 'أفقي' : 'عمودي'} ${entry.length}';
+            return Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ChoiceChip(
+                selected: active,
+                onSelected: solved || _busy ? null : (_) => _selectEntry(entry),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 5),
+                avatar: Icon(
+                  solved ? Icons.check_circle_rounded : Icons.extension_rounded,
+                  size: 13,
+                  color: solved ? LughzTheme.mint : LughzTheme.gold,
+                ),
+                label: Text(label),
+                selectedColor: LughzTheme.mint.withOpacity(.22),
+                backgroundColor: LughzTheme.panel,
+                labelStyle: TextStyle(
+                  color: solved ? LughzTheme.mint : Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 10,
+                ),
+                side: BorderSide(
+                  color: active
+                      ? LughzTheme.mint
+                      : Colors.white.withOpacity(.10),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 
-  Widget _board() {
+  Widget _board({required double cellSize}) {
     final entry = _activeEntry;
-    // Build the answer map once per board frame instead of once per cell.
     final answerGrid = _layout.answerGrid;
     final activeCells = <CrosswordCellPosition>{};
     if (entry != null) {
@@ -682,31 +700,31 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
         activeCells.add(entry.cellAt(i));
       }
     }
-    final cellSize = math.min(54.0, 300.0 / _layout.columns).toDouble();
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
       decoration: BoxDecoration(
         color: const Color(0xFF08758A),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: LughzTheme.mint.withOpacity(.22)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: List<Widget>.generate(_layout.rows, (row) {
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(vertical: 1),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               textDirection: TextDirection.rtl,
               children: List<Widget>.generate(_layout.columns, (column) {
                 final position = CrosswordCellPosition(row, column);
                 final inBoard = answerGrid.containsKey(position);
-                if (!inBoard) return SizedBox(width: cellSize, height: cellSize);
+                if (!inBoard) {
+                  return SizedBox(width: cellSize, height: cellSize);
+                }
                 final solvedLetter = _solvedLetterAt(position);
-                final activeIndex = entry == null
-                    ? -1
-                    : _entryIndexAt(entry, position);
+                final activeIndex =
+                    entry == null ? -1 : _entryIndexAt(entry, position);
                 final typedLetter = activeIndex < 0
                     ? null
                     : _letterForPosition(entry!, activeIndex);
@@ -716,17 +734,18 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                 final isHinted = hintedLetter != null;
                 final isSolved = solvedLetter != null;
                 return Padding(
-                  padding: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.all(1.5),
                   child: InkWell(
-                    key: ValueKey('crossword-cell-${position.row}-${position.column}'),
-                    borderRadius: BorderRadius.circular(10),
+                    key: ValueKey(
+                        'crossword-cell-${position.row}-${position.column}'),
+                    borderRadius: BorderRadius.circular(7),
                     onTap: !_draftReady || _busy || _hintBusy
                         ? null
                         : () => _selectCell(position),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 130),
-                      width: cellSize - 4,
-                      height: cellSize - 4,
+                      width: cellSize - 3,
+                      height: cellSize - 3,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: isSolved
@@ -736,18 +755,18 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                                 : selectedCell
                                     ? const Color(0xFF56C9D9)
                                     : const Color(0xFF073B4C),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(7),
                         border: Border.all(
                           color: selectedCell || isHinted
                               ? Colors.white.withOpacity(.9)
                               : Colors.white.withOpacity(.12),
-                          width: selectedCell ? 2 : 1,
+                          width: selectedCell ? 1.7 : 1,
                         ),
                         boxShadow: selectedCell || isHinted
                             ? [
                                 BoxShadow(
-                                  color: LughzTheme.mint.withOpacity(.30),
-                                  blurRadius: 9,
+                                  color: LughzTheme.mint.withOpacity(.25),
+                                  blurRadius: 6,
                                 ),
                               ]
                             : const [],
@@ -758,7 +777,7 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                           color: isSolved || isHinted
                               ? const Color(0xFF124E59)
                               : Colors.white,
-                          fontSize: cellSize * .43,
+                          fontSize: cellSize * .44,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -780,26 +799,26 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
     return -1;
   }
 
-  Widget _letterBank() {
+  Widget _letterBank({required double keySize}) {
     final entry = _activeEntry;
     final selected = entry == null
         ? const <int>{}
         : (_entrySelections[entry.id]?.values.toSet() ?? <int>{});
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xFF064957),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(15),
       ),
       child: Wrap(
         alignment: WrapAlignment.center,
-        spacing: 7,
-        runSpacing: 7,
+        spacing: 5,
+        runSpacing: 5,
         children: List<Widget>.generate(_layout.letterBank.length, (index) {
           final used = selected.contains(index);
           return SizedBox(
-            width: 54,
-            height: 54,
+            width: keySize,
+            height: keySize,
             child: FilledButton(
               onPressed: !_draftReady || entry == null || _busy || _hintBusy
                   ? null
@@ -812,20 +831,22 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                 disabledBackgroundColor: used
                     ? const Color(0xFF286A76)
                     : const Color(0xFFD8E8EA),
-                foregroundColor: used
-                    ? Colors.white54
-                    : const Color(0xFF315F69),
+                foregroundColor:
+                    used ? Colors.white54 : const Color(0xFF315F69),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(10),
                   side: BorderSide(
                     color: used ? Colors.white24 : Colors.white,
-                    width: 2,
+                    width: 1.5,
                   ),
                 ),
               ),
               child: Text(
                 _layout.letterBank[index],
-                style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
+                style: TextStyle(
+                  fontSize: keySize * .43,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           );
@@ -834,55 +855,84 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
     );
   }
 
-  Widget _hintControls() {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 7,
+  Widget _hintControls({required bool compact}) {
+    final buttonHeight = compact ? 34.0 : 38.0;
+    final textSize = compact ? 9.5 : 10.5;
+    return Row(
       children: [
-        OutlinedButton.icon(
-          onPressed: !_draftReady || _busy || _hintBusy || _firstHintApplied || _hearts <= 0
-              ? null
-              : _showFirstHint,
-          icon: const Icon(Icons.lightbulb_outline_rounded),
-          label: Text(_firstHintApplied
-              ? 'استُخدم التلميح الأول'
-              : 'تلميح • قلب ($_hearts)'),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: !_draftReady ||
+                    _busy ||
+                    _hintBusy ||
+                    _firstHintApplied ||
+                    _hearts <= 0
+                ? null
+                : _showFirstHint,
+            icon: const Icon(Icons.lightbulb_outline_rounded, size: 15),
+            label: Text(
+              _firstHintApplied ? 'استُخدم الأول' : 'تلميح أول • $_hearts',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: textSize, fontWeight: FontWeight.w800),
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size(0, buttonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
         ),
-        OutlinedButton.icon(
-          onPressed: !_draftReady || _busy || _hintBusy || _secondHintApplied
-              ? null
-              : (RewardedHintAds.canRequestAds || _secondHintUnlocked)
-                  ? _showSecondHint
-                  : null,
-          icon: const Icon(Icons.ondemand_video_rounded),
-          label: Text(_secondHintApplied
-              ? 'استُخدم التلميح الإضافي'
-              : RewardedHintAds.canRequestAds || _secondHintUnlocked
-                  ? 'مساعدة إضافية • إعلان'
-                  : 'الإعلانات مغلقة حالياً'),
+        const SizedBox(width: 7),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: !_draftReady || _busy || _hintBusy || _secondHintApplied
+                ? null
+                : (RewardedHintAds.canRequestAds || _secondHintUnlocked)
+                    ? _showSecondHint
+                    : null,
+            icon: const Icon(Icons.ondemand_video_rounded, size: 15),
+            label: Text(
+              _secondHintApplied
+                  ? 'استُخدم الإضافي'
+                  : RewardedHintAds.canRequestAds || _secondHintUnlocked
+                      ? 'مساعدة إضافية'
+                      : 'الإعلانات مغلقة',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: textSize, fontWeight: FontWeight.w800),
+            ),
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size(0, buttonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _activeClue() {
+  Widget _activeClue({bool compact = false}) {
     final entry = _activeEntry;
-    if (entry == null) {
-      return const SizedBox.shrink();
-    }
+    if (entry == null) return const SizedBox.shrink();
+
     final value = List<int>.generate(entry.length, (i) => i)
         .where((index) => _letterForPosition(entry, index) != null)
         .length;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(13),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 13,
+        vertical: compact ? 7 : 11,
+      ),
       decoration: BoxDecoration(
         color: LughzTheme.panel,
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: LughzTheme.mint.withOpacity(.26)),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -892,23 +942,41 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                     ? Icons.swap_horiz_rounded
                     : Icons.swap_vert_rounded,
                 color: LughzTheme.mint,
+                size: 17,
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 5),
               Text(
-                entry.direction == CrosswordDirection.across ? 'كلمة أفقية' : 'كلمة عمودية',
-                style: const TextStyle(
+                entry.direction == CrosswordDirection.across
+                    ? 'كلمة أفقية'
+                    : 'كلمة عمودية',
+                style: TextStyle(
                   color: LughzTheme.mint,
                   fontWeight: FontWeight.w900,
+                  fontSize: compact ? 10 : 12,
                 ),
               ),
               const Spacer(),
-              Text('$value/${entry.length}',
-                  style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900)),
+              Text(
+                '$value/${entry.length}',
+                style: const TextStyle(
+                  color: LughzTheme.gold,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 5),
-          Text(entry.clue,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 3),
+          Text(
+            entry.clue,
+            maxLines: compact ? 2 : 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: compact ? 11 : 13,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
@@ -932,128 +1000,224 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
         ),
       );
     }
+
     final active = _activeEntry;
     final progress = _layout.entries.isEmpty
         ? 0.0
         : _solvedEntries.length / _layout.entries.length;
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(1, 4, 1, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxHeight < 720;
+        final spacing = compact ? 4.0 : 7.0;
+        final pictureSize = compact ? 44.0 : 52.0;
+        final keySize = compact ? 36.0 : 41.0;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                _picture(),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Icon(Icons.grid_4x4_rounded, color: LughzTheme.mint),
-                    const SizedBox(width: 7),
-                    const Expanded(
-                      child: Text('الكلمات المتقاطعة',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                    ),
-                    Text('${_solvedEntries.length}/${_layout.entries.length}',
-                        style: const TextStyle(color: LughzTheme.gold, fontWeight: FontWeight.w900)),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: progress.clamp(0.0, 1.0).toDouble(),
-                    minHeight: 6,
-                    color: LughzTheme.mint,
-                    backgroundColor: Colors.white12,
+                _picture(size: pictureSize),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'الكلمات المتقاطعة',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${_solvedEntries.length}/${_layout.entries.length}',
+                            style: const TextStyle(
+                              color: LughzTheme.gold,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: progress.clamp(0.0, 1.0).toDouble(),
+                          minHeight: 5,
+                          color: LughzTheme.mint,
+                          backgroundColor: Colors.white12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                _activeClue(),
-                const SizedBox(height: 10),
-                _board(),
-                const SizedBox(height: 10),
-                _entrySelector(),
-                const SizedBox(height: 12),
-                if (active != null) ...[
-                  const Text('اختر الحروف لتكوين الكلمة',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: LughzTheme.muted, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  _letterBank(),
-                ],
-                if (_message.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      color: (_won ? LughzTheme.mint : LughzTheme.gold).withOpacity(.10),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(_message,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _won ? LughzTheme.mint : LughzTheme.gold,
-                          fontWeight: FontWeight.w800,
-                        )),
-                  ),
-                ],
-                if (_won)
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: LughzTheme.mint.withOpacity(.13),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.emoji_events_rounded, color: LughzTheme.gold),
-                        SizedBox(width: 8),
-                        Text('تم حل الشبكة بنجاح!',
-                            style: TextStyle(fontWeight: FontWeight.w900)),
-                      ],
-                    ),
-                  ),
               ],
             ),
-          ),
-        ),
-        if (!_won) ...[
-          _hintControls(),
-          const SizedBox(height: 7),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: !_draftReady || _busy || active == null ? null : _clearActiveSelection,
-                  icon: const Icon(Icons.backspace_outlined),
-                  label: const Text('مسح الكلمة'),
+            SizedBox(height: spacing),
+            if (active != null) _activeClue(compact: true),
+            SizedBox(height: spacing),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, boardConstraints) {
+                  final widthForCell =
+                      (boardConstraints.maxWidth - 18) / _layout.columns;
+                  final heightForCell =
+                      (boardConstraints.maxHeight - 18) / _layout.rows - 2;
+                  final cellSize = math.max(
+                    22.0,
+                    math.min(52.0, math.min(widthForCell, heightForCell)),
+                  ).toDouble();
+                  return Center(child: _board(cellSize: cellSize));
+                },
+              ),
+            ),
+            SizedBox(height: spacing),
+            _entrySelector(),
+            SizedBox(height: spacing),
+            if (active != null) ...[
+              Text(
+                'اختر الحروف لتكوين الكلمة',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: LughzTheme.muted,
+                  fontSize: compact ? 9 : 10,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: !_draftReady || _busy ? null : () async {
-                    final entry = _activeEntry;
-                    if (entry != null && _wordIsComplete(entry)) {
-                      await _checkActiveEntry(entry);
-                    } else {
-                      setState(() => _message = 'أكمل حروف الكلمة المحددة أولاً.');
-                    }
-                  },
-                  icon: _busy
-                      ? const SizedBox(width: 16, height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.check_circle_rounded),
-                  label: Text(_busy ? 'جارٍ الحفظ...' : 'تحقق من الكلمة'),
+              const SizedBox(height: 3),
+              _letterBank(keySize: keySize),
+            ],
+            if (_message.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: compact ? 3 : 6),
+                child: Container(
+                  constraints: const BoxConstraints(maxHeight: 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: (_won ? LughzTheme.mint : LughzTheme.gold)
+                        .withOpacity(.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    _message,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _won ? LughzTheme.mint : LughzTheme.gold,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
+              ),
+            if (_won)
+              Container(
+                margin: EdgeInsets.only(top: compact ? 4 : 7),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                decoration: BoxDecoration(
+                  color: LughzTheme.mint.withOpacity(.13),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.emoji_events_rounded,
+                        color: LughzTheme.gold, size: 18),
+                    SizedBox(width: 6),
+                    Text(
+                      'تم حل الشبكة بنجاح!',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              SizedBox(height: spacing),
+              _hintControls(compact: compact),
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: !_draftReady ||
+                              _busy ||
+                              active == null
+                          ? null
+                          : _clearActiveSelection,
+                      icon: const Icon(Icons.backspace_outlined, size: 16),
+                      label: const Text(
+                        'مسح الكلمة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: Size(0, compact ? 38 : 42),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        textStyle: TextStyle(
+                          fontSize: compact ? 10 : 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: !_draftReady || _busy
+                          ? null
+                          : () async {
+                              final entry = _activeEntry;
+                              if (entry != null && _wordIsComplete(entry)) {
+                                await _checkActiveEntry(entry);
+                              } else {
+                                setState(() => _message =
+                                    'أكمل حروف الكلمة المحددة أولاً.');
+                              }
+                            },
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.check_circle_rounded, size: 17),
+                      label: Text(
+                        _busy ? 'جارٍ الحفظ...' : 'تحقق من الكلمة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size(0, compact ? 38 : 42),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        textStyle: TextStyle(
+                          fontSize: compact ? 10 : 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
-      ],
+          ],
+        );
+      },
     );
   }
 }
