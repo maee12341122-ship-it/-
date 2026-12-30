@@ -119,13 +119,13 @@ try:
     )[0]
     record("029 rebalances generated active puzzle modes in a forward-only transaction",
            transaction_ok(sql029)
-           and len(re.findall(r"(?im)^\\s*\\('W\\d{2}L\\d{2}'", level_values_029)) == 867
-           and len(re.findall(r"(?im)^\\s*\\('W\\d{2}L\\d{2}'", answer_values_029)) == 867
+           and len(re.findall(r"(?im)^\s*\('W\d{2}L\d{2}'", level_values_029)) == 867
+           and len(re.findall(r"(?im)^\s*\('W\d{2}L\d{2}'", answer_values_029)) == 867
            and "is_live_managed = false" in sql029
            and "private.level_answers" in sql029)
     record("029 never deletes player progress or changes stable IDs/level slots",
            "delete from" not in sql029.lower()
-           and not re.search(r"(?im)^\\s*set\\s+(id|level_number)\\s*=", sql029))
+           and not re.search(r"(?im)^\s*set\s+(id|level_number)\s*=, sql029))
     record("app progression orders main stages by difficulty and keeps bonus crosswords last",
            "levelsForWorld(int worldId)" in catalogue
            and "_compareWorldProgression" in catalogue
