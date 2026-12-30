@@ -40,6 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     CloudService.authRevisionNotifier.addListener(_authChanged);
     CloudService.progressRevisionNotifier.addListener(_progressChanged);
     load();
+    _authChanged();
   }
 
   void _authChanged() {
@@ -393,7 +394,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: _busy ? null : _signInWithGoogle,
-      icon: const Icon(Icons.g_mobiledata_rounded, size: 27),
+      icon: const Text('G',
+          style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Color(0xFF4285F4))),
       label: Text(_busy ? 'جارٍ فتح Google…' : 'المتابعة باستخدام Google'),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(50),
