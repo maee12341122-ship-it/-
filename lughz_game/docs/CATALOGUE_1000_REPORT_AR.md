@@ -10,45 +10,45 @@
 
 | النمط | عدد المراحل |
 |---|---:|
-| common_link | 45 |
-| connect_pairs | 46 |
-| crossword | 50 |
-| letter_grid | 49 |
-| logic_riddle | 179 |
-| maze_path | 73 |
-| memory_match | 53 |
-| multi_select | 45 |
-| odd_one_out | 48 |
-| password | 55 |
-| picture_logic | 45 |
-| picture_word | 48 |
-| proverb | 49 |
-| quick_choice | 57 |
-| sequence_order | 47 |
-| treasure | 55 |
-| visual_pattern | 56 |
+| common_link | 55 |
+| connect_pairs | 56 |
+| crossword | 60 |
+| letter_grid | 60 |
+| logic_riddle | 74 |
+| maze_path | 69 |
+| memory_match | 60 |
+| multi_select | 53 |
+| odd_one_out | 55 |
+| password | 60 |
+| picture_logic | 53 |
+| picture_word | 60 |
+| proverb | 60 |
+| quick_choice | 59 |
+| sequence_order | 45 |
+| treasure | 60 |
+| visual_pattern | 61 |
 
 ## توزيع الإضافات الـ867 فقط
 
 | النمط | عدد الإضافات |
 |---|---:|
-| common_link | 40 |
-| connect_pairs | 40 |
-| crossword | 44 |
-| letter_grid | 44 |
-| logic_riddle | 146 |
-| maze_path | 57 |
-| memory_match | 49 |
-| multi_select | 40 |
-| odd_one_out | 40 |
-| password | 49 |
-| picture_logic | 40 |
-| picture_word | 44 |
-| proverb | 44 |
-| quick_choice | 52 |
-| sequence_order | 40 |
-| treasure | 49 |
-| visual_pattern | 49 |
+| common_link | 50 |
+| connect_pairs | 50 |
+| crossword | 54 |
+| letter_grid | 55 |
+| logic_riddle | 41 |
+| maze_path | 53 |
+| memory_match | 56 |
+| multi_select | 48 |
+| odd_one_out | 47 |
+| password | 54 |
+| picture_logic | 48 |
+| picture_word | 56 |
+| proverb | 55 |
+| quick_choice | 54 |
+| sequence_order | 38 |
+| treasure | 54 |
+| visual_pattern | 54 |
 
 ## العوالم الجديدة
 
