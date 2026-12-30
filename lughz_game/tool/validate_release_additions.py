@@ -88,7 +88,7 @@ try:
            and all(name in sql027 for name in ["public.worlds", "public.levels", "public.seasons", "public.game_events"])
            and sql027.count("to anon") == 4
            and "public.is_lughz_admin()" in sql027
-           and not re.search(r"(?im)^grant\\s+(insert|update|delete|all)", sql027))
+           and not re.search(r"(?im)^grant\s+(insert|update|delete|all)", sql027))
     record("README and build guide document the migration sequence through 027",
            "001" in readme and "027" in readme and "027" in build_guide)
     record("Flutter gitignore is at the project root and excludes local configuration",
