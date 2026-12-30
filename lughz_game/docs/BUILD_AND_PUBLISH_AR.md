@@ -86,6 +86,21 @@ flutter build appbundle --release \
 
 جهّز Keystore إنتاجياً وإعداد توقيع Android آمناً خارج الأرشيف. لا ترفع Keystore أو كلمات المرور إلى Git أو ZIP. إعداد معرف AdMob وUMP وسياسة الخصوصية مطلوب قبل تفعيل الإعلانات في نسخة عامة.
 
+## تسجيل الدخول باستخدام Google
+
+تمت إضافة زر «المتابعة باستخدام Google» عبر Supabase Auth OAuth، مع رابط الرجوع إلى تطبيق Android:
+
+`io.supabase.flutter://login-callback/`
+
+قبل اختبار الزر:
+1. افتح Supabase Dashboard للمشروع المرتبط ثم Authentication → Sign In / Providers → Google، وفعّل Google.
+2. أنشئ OAuth Client من نوع Web application في Google Cloud Console، وضع Client ID وClient Secret في إعداد مزود Google داخل Supabase (لا تضع Client Secret داخل Flutter أو Git).
+3. أضف رابط إعادة التوجيه الذي يعرضه Supabase ضمن Authorized redirect URIs في Google Cloud.
+4. أضف `io.supabase.flutter://login-callback/` إلى قائمة Redirect URLs المسموح بها في Supabase Auth.
+5. أعد بناء APK/AAB ثم اختبر اختيار الحساب والعودة للتطبيق ومزامنة تقدم الضيف.
+
+هذا المسار يستخدم شاشة اختيار الحساب التي تعرضها Google في تدفق OAuth؛ لا يعتمد على إدخال رمز OTP. تسجيل الدخول بالبريد يبقى كخيار احتياطي.
+
 ## 7) بوابات ما قبل النشر
 
 1. تشغيل `dart format`, `flutter analyze`, `flutter test` والبناء على Flutter SDK متوافق.
