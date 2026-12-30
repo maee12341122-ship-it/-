@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static safety and feature preflight for LUGHZ 2.8.4+18.
+"""Static safety and feature preflight for LUGHZ 2.8.4+20.
 
 This is intentionally not a substitute for Dart analysis, Flutter tests,
 PostgreSQL migration execution, AdMob SSV integration tests, or Android builds.
