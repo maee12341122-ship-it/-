@@ -8,6 +8,7 @@ on:
     paths:
       - "lughz_game/tool/generate_catalogue_1000.py"
       - "lughz_game/tool/validate_catalogue_data.py"
+      - "lughz_game/tool/validate_release_additions.py"
 
 permissions:
   contents: write
