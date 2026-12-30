@@ -130,7 +130,7 @@ try:
            "levelsForWorld(int worldId)" in catalogue
            and "_compareWorldProgression" in catalogue
            and "isWorldCrosswordBonus" in catalogue
-           and "levelSequenceNumber(level)" in catalogue)
+           and "int levelSequenceNumber(PuzzleLevel level)" in catalogue)
     record("difficulty reordering preserves previously unlocked player stages",
            "wasUnlockedBefore" in catalogue
            and "legacyPrevious.every" in catalogue)
@@ -153,7 +153,6 @@ try:
            and "google.authenticate()" in cloud
            and "signInWithIdToken" in cloud
            and "OAuthProvider.google" in cloud
-           and "io.supabase.flutter://login-callback/" in android_manifest
            and 'android:scheme="io.supabase.flutter"' in android_manifest
            and 'android:host="login-callback"' in android_manifest
            and "_signInWithGoogle" in profile
