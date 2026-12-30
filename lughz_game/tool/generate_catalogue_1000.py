@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Generate the full 20-world / 1,000-stage LUGHZ catalogue.
 
-The 133 pre-existing stage IDs and their records remain untouched. This script
-creates the missing stage numbers, four new country worlds, a bundled Dart
-catalogue for offline play, and an idempotent Supabase SQL seed migration.
+The 133 pre-existing stage IDs and their records remain untouched. New slots
+are balanced across the 17 active engines using the existing per-world totals.
+The generated 029 forward migration refreshes only generated, non-CMS-managed
+rows and their private answers; historical migration files remain immutable.
 """
 from __future__ import annotations
 
