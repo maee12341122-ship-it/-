@@ -621,6 +621,17 @@ bool isWorldUnlocked(int worldId, Set<String> completedIds) {
 /// main journey's world-to-world progression.
 bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   if (!isWorldUnlocked(level.world, completedIds)) return false;
+  // Preserve access earned under the previous raw stage-number ordering.
+  // Players who had already reached a stage must not lose access merely
+  // because this release reorders the catalogue by difficulty.
+  final legacyPrevious = levels.where(
+    (item) => item.world == level.world && item.number < level.number,
+  );
+  final wasUnlockedBefore = legacyPrevious.every(
+    (item) => completedIds.contains(item.id),
+  );
+  if (wasUnlockedBefore) return true;
+
   final ordered = levelsForWorld(level.world);
   final index = ordered.indexWhere((item) => item.id == level.id);
   if (index <= 0) return index == 0;
