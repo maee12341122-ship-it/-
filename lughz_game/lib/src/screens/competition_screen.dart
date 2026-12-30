@@ -205,12 +205,17 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
       }
       final names = <String, String>{};
       for (final row in board) {
-        names[row['player_id'].toString()] = row['display_name']?.toString() ?? 'لاعب';
+        final playerId = row['player_id'].toString();
+        profileIds.add(playerId);
+        final displayName = row['display_name']?.toString().trim() ?? '';
+        if (displayName.isNotEmpty) names[playerId] = displayName;
       }
       if (ownBoardRow != null) {
-        names[user.id] = ownBoardRow['display_name']?.toString() ?? 'لاعب';
+        final ownDisplayName =
+            ownBoardRow['display_name']?.toString().trim() ?? '';
+        if (ownDisplayName.isNotEmpty) names[user.id] = ownDisplayName;
+        profileIds.add(user.id);
       }
-      profileIds.remove(user.id);
       final missingIds = profileIds.where((id) => !names.containsKey(id)).toList();
       if (missingIds.isNotEmpty) {
         try {
