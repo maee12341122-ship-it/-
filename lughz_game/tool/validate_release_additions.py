@@ -62,6 +62,10 @@ try:
     readme = read("README.md")
     build_guide = read("docs/BUILD_AND_PUBLISH_AR.md")
     gitignore = read(".gitignore")
+    cloud = read("lib/src/services/cloud_service.dart")
+    android_manifest = read("android/app/src/main/AndroidManifest.xml")
+    crossword_engine = read("lib/src/screens/crossword_grid_engine.dart")
+    world_detail = read("lib/src/screens/world_detail_screen.dart")
 
     record("021 reward/recovery migration is transactional", transaction_ok(sql021))
     record("022 picture crossword migration is transactional", transaction_ok(sql022))
@@ -110,6 +114,29 @@ try:
            and "*.keystore" in gitignore)
     record("both OTP request and verification surface actionable Supabase errors",
            profile.count("CloudService.authErrorForUi(error)") >= 2)
+    record("Google OAuth is wired to Supabase and Android callback",
+           "signInWithOAuth" in cloud
+           and "OAuthProvider.google" in cloud
+           and "io.supabase.flutter://login-callback/" in cloud
+           and 'android:scheme="io.supabase.flutter"' in android_manifest
+           and 'android:host="login-callback"' in android_manifest
+           and "_signInWithGoogle" in profile)
+    record("Google sign-in recovers guest progress without deleting its local backup",
+           "_recoverProgressAfterSignIn" in profile
+           and "restoreGuestProgressToAccount" in profile
+           and "mergeGuestSessionToAccount" in profile
+           and "restoreCloudSession" in profile)
+    record("world stage list exposes all three difficulty bands",
+           all(token in world_detail for token in [
+               "_WorldDifficultyFilter.beginner",
+               "_WorldDifficultyFilter.intermediate",
+               "_WorldDifficultyFilter.hard",
+           ]))
+    record("crossword stage uses a responsive no-scroll gameplay layout",
+           "return LayoutBuilder(" in crossword_engine
+           and "SingleChildScrollView(" not in crossword_engine[crossword_engine.rfind("Widget build(BuildContext context)"):] 
+           and "_board(cellSize: cellSize)" in crossword_engine
+           and "_letterBank()" in crossword_engine)
     record("021 pays stage coins from server-owned reward_coins", "l.reward_coins" in sql021 and "level_completion" in sql021 and "already_completed" in sql021)
     record("021 avoids client-supplied XP and coin payouts", "p_xp" not in sql021 and "p_coins" not in sql021)
     record("guest import validates text answers and interaction proofs", "private.level_answers" in sql021 and "private.lughz_validate_interaction" in sql021)
