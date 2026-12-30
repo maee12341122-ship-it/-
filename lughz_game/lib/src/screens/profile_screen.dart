@@ -47,7 +47,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     load();
     final user = CloudService.currentUser;
-    if (user == null || _recoveredUserId == user.id) return;
+    if (user == null) {
+      _recoveredUserId = null;
+      return;
+    }
+    if (_recoveredUserId == user.id) return;
     _recoveredUserId = user.id;
     unawaited(_recoverProgressAfterSignIn());
   }
