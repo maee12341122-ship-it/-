@@ -37,6 +37,10 @@ jobs:
       - name: Validate all generated puzzle data
         working-directory: lughz_game
         run: |
+          python -m py_compile \
+            tool/generate_catalogue_1000.py \
+            tool/validate_catalogue_data.py \
+            tool/validate_release_additions.py
           python tool/validate_catalogue_data.py
           python tool/validate_release_additions.py
 
