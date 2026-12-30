@@ -142,13 +142,18 @@ try:
            and "*.keystore" in gitignore)
     record("both OTP request and verification surface actionable Supabase errors",
            profile.count("CloudService.authErrorForUi(error)") >= 2)
-    record("Google OAuth is wired to Supabase and Android callback",
-           "signInWithOAuth" in cloud
+    record("Google native account chooser exchanges tokens with Supabase and has an OAuth fallback",
+           "GoogleSignIn.instance" in cloud
+           and "GOOGLE_SERVER_CLIENT_ID" in cloud
+           and "google.authenticate()" in cloud
+           and "signInWithIdToken" in cloud
            and "OAuthProvider.google" in cloud
-           and "io.supabase.flutter://login-callback/" in cloud
+           and "io.supabase.flutter://login-callback/" in android_manifest
            and 'android:scheme="io.supabase.flutter"' in android_manifest
            and 'android:host="login-callback"' in android_manifest
-           and "_signInWithGoogle" in profile)
+           and "_signInWithGoogle" in profile
+           and "GOOGLE_SERVER_CLIENT_ID" in codemagic
+           and "GOOGLE_SERVER_CLIENT_ID" in root_codemagic)
     record("Google sign-in recovers guest progress without deleting its local backup",
            "_recoverProgressAfterSignIn" in profile
            and "restoreGuestProgressToAccount" in profile
