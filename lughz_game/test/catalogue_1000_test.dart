@@ -48,6 +48,28 @@ void main() {
       }
     });
 
+    test('every world has beginner, intermediate and hard stages', () {
+      for (final world in worlds) {
+        final stages = levelsForWorld(world.id);
+        expect(stages.any((stage) => stage.difficulty <= 2), isTrue,
+            reason: '${world.name} has no beginner stages');
+        expect(stages.any((stage) => stage.difficulty == 3), isTrue,
+            reason: '${world.name} has no intermediate stages');
+        expect(stages.any((stage) => stage.difficulty >= 4), isTrue,
+            reason: '${world.name} has no hard stages');
+      }
+    });
+
+    test('World 16 difficulty progresses from beginner to hard without changing stage IDs', () {
+      final stages = levelsForWorld(16)
+        ..sort((a, b) => a.number.compareTo(b.number));
+      expect(stages.length, 50);
+      for (final stage in stages) {
+        final expected = 1 + ((stage.number - 1) ~/ 10);
+        expect(stage.difficulty, expected, reason: stage.id);
+      }
+    });
+
     test('every world contains all 17 non-math engines at least twice', () {
       for (final world in worlds) {
         final counts = <PuzzleType, int>{};
