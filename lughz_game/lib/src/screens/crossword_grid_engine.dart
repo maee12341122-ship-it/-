@@ -1009,9 +1009,13 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxHeight < 720;
-        final spacing = compact ? 4.0 : 7.0;
-        final pictureSize = compact ? 44.0 : 52.0;
-        final keySize = compact ? 36.0 : 41.0;
+        final pictureSize = compact ? 42.0 : 54.0;
+        final cellWidth = (constraints.maxWidth - 24) / _layout.columns;
+        final boardHeightBudget = constraints.maxHeight * (compact ? .40 : .45);
+        final cellHeight = boardHeightBudget / _layout.rows;
+        final cellSize = math.min(48.0, math.min(cellWidth, cellHeight))
+            .clamp(22.0, 48.0)
+            .toDouble();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1019,34 +1023,17 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
             Row(
               children: [
                 _picture(size: pictureSize),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'الكلمات المتقاطعة',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${_solvedEntries.length}/${_layout.entries.length}',
-                            style: const TextStyle(
-                              color: LughzTheme.gold,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
+                      const Text(
+                        'الكلمات المتقاطعة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 5),
                       ClipRRect(
@@ -1058,124 +1045,95 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                           backgroundColor: Colors.white12,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_solvedEntries.length}/${_layout.entries.length} كلمات مكتملة',
+                        style: const TextStyle(
+                            color: LughzTheme.gold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800),
+                      ),
                     ],
                   ),
                 ),
               ],
             ),
-            SizedBox(height: spacing),
-            if (active != null) _activeClue(compact: true),
-            SizedBox(height: spacing),
+            SizedBox(height: compact ? 6 : 9),
+            _activeClue(),
+            SizedBox(height: compact ? 5 : 8),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, boardConstraints) {
-                  final widthForCell =
-                      (boardConstraints.maxWidth - 18) / _layout.columns;
-                  final heightForCell =
-                      (boardConstraints.maxHeight - 18) / _layout.rows - 2;
-                  final cellSize = math.max(
-                    22.0,
-                    math.min(52.0, math.min(widthForCell, heightForCell)),
-                  ).toDouble();
-                  return Center(child: _board(cellSize: cellSize));
-                },
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: _board(cellSize: cellSize),
+                ),
               ),
             ),
-            SizedBox(height: spacing),
+            SizedBox(height: compact ? 4 : 7),
             _entrySelector(),
-            SizedBox(height: spacing),
             if (active != null) ...[
+              SizedBox(height: compact ? 3 : 6),
               Text(
                 'اختر الحروف لتكوين الكلمة',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: LughzTheme.muted,
-                  fontSize: compact ? 9 : 10,
                   fontWeight: FontWeight.w700,
+                  fontSize: compact ? 10 : 11,
                 ),
               ),
-              const SizedBox(height: 3),
-              _letterBank(keySize: keySize),
+              SizedBox(height: compact ? 3 : 6),
+              _letterBank(),
             ],
-            if (_message.isNotEmpty)
+            if (_message.isNotEmpty && !_won)
               Padding(
                 padding: EdgeInsets.only(top: compact ? 3 : 6),
-                child: Container(
-                  constraints: const BoxConstraints(maxHeight: 34),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: (_won ? LughzTheme.mint : LughzTheme.gold)
-                        .withOpacity(.10),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    _message,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: _won ? LughzTheme.mint : LughzTheme.gold,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
+                child: Text(
+                  _message,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: _won ? LughzTheme.mint : LughzTheme.gold,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             if (_won)
               Container(
-                margin: EdgeInsets.only(top: compact ? 4 : 7),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: LughzTheme.mint.withOpacity(.13),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.emoji_events_rounded,
-                        color: LughzTheme.gold, size: 18),
-                    SizedBox(width: 6),
-                    Text(
-                      'تم حل الشبكة بنجاح!',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
+                    Icon(Icons.emoji_events_rounded, color: LughzTheme.gold),
+                    SizedBox(width: 8),
+                    Text('تم حل الشبكة بنجاح!',
+                        style: TextStyle(fontWeight: FontWeight.w900)),
                   ],
                 ),
-              )
-            else ...[
-              SizedBox(height: spacing),
-              _hintControls(compact: compact),
-              const SizedBox(height: 5),
+              ),
+            if (!_won) ...[
+              SizedBox(height: compact ? 4 : 7),
+              _hintControls(),
+              SizedBox(height: compact ? 3 : 6),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: !_draftReady ||
-                              _busy ||
-                              active == null
+                      onPressed: !_draftReady || _busy || active == null
                           ? null
                           : _clearActiveSelection,
-                      icon: const Icon(Icons.backspace_outlined, size: 16),
-                      label: const Text(
-                        'مسح الكلمة',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(0, compact ? 38 : 42),
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        textStyle: TextStyle(
-                          fontSize: compact ? 10 : 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
+                      icon: const Icon(Icons.backspace_outlined, size: 17),
+                      label: const Text('مسح'),
                     ),
                   ),
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: !_draftReady || _busy
@@ -1191,25 +1149,11 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                             },
                       icon: _busy
                           ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.check_circle_rounded, size: 17),
-                      label: Text(
-                        _busy ? 'جارٍ الحفظ...' : 'تحقق من الكلمة',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      style: FilledButton.styleFrom(
-                        minimumSize: Size(0, compact ? 38 : 42),
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        textStyle: TextStyle(
-                          fontSize: compact ? 10 : 11,
-                          fontWeight: FontWeight.w900,
-                        ),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
+                      label: Text(_busy ? 'جارٍ الحفظ...' : 'تحقق'),
                     ),
                   ),
                 ],
@@ -1220,4 +1164,5 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
       },
     );
   }
+}
 }
