@@ -102,6 +102,21 @@ flutter build appbundle --release \
 يستعمل مسار Web أو المنصات التي لا تدعم المصادقة الأصلية تدفق Supabase OAuth الاحتياطي. رابط Android الاحتياطي المسجل في Manifest هو `io.supabase.flutter://login-callback/`، ويجب السماح به في Redirect URLs داخل Supabase.
 
 
+## إعادة توليد وتطبيق توزيع الأنماط (029)
+
+ملف `029_rebalance_puzzle_mode_distribution.sql` لا يظهر في المستودع قبل نجاح سير العمل. شغّل سير GitHub Actions المسمى **Rebalance LUGHZ catalogue** من صفحة Actions، ثم تأكد أن الخطوات الثلاث نجحت: توليد الكتالوج، والتحقق من بيانات المراحل، وفحص الإضافات. بعد النجاح يجب أن يظهر الملف في `supabase/migrations/` ويُحفظ معه تحديث `generated_catalogue_1000.dart`.
+
+رابط التشغيل: https://github.com/maee12341122-ship-it/LUGHZ/actions/workflows/rebalance-lughz-catalogue.yml
+
+بعد ظهور الملف ونجاح الفحوص:
+1. خذ نسخة احتياطية من Supabase.
+2. تحقق أن ترحيلات `001–028` مسجلة.
+3. طبّق `029` مرة واحدة فقط.
+4. تحقق من وجود الأنماط الـ17 في كل عالم، ومن بقاء 1,000 مرحلة أساسية و100 شبكة إضافية، وعدم تغيير أي معرّف أو رقم مرحلة.
+5. لا تعتمد إصدار Android قبل نجاح `flutter analyze` و`flutter test` وAPK/AAB في Codemagic.
+
+لا تشغّل ملف الترحيل يدوياً قبل أن ينشئه سير العمل ويتحقق من محتواه.
+
 ## 7) بوابات ما قبل النشر
 
 1. تشغيل `dart format`, `flutter analyze`, `flutter test` والبناء على Flutter SDK متوافق.
