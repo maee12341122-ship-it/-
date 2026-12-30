@@ -460,7 +460,9 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 7, 18, 18),
+          padding: useCrosswordGrid
+              ? const EdgeInsets.fromLTRB(7, 4, 7, 6)
+              : const EdgeInsets.fromLTRB(18, 7, 18, 18),
           child: useEngine
               ? ChallengeEngine(level: level)
               : useRelationEngine
