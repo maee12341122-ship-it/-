@@ -85,6 +85,7 @@ FINAL_GENERATED_OVERRIDES = {
         'correct': 1,
     },
     'W02L48': {
+        'type': 'logicRiddle',
         'title': 'صندوق الملصق الخاطئ',
         'clue': 'ثلاثة صناديق ملصقاتها تفاح وبرتقال ومختلط، وكل الملصقات خاطئة. من أي صندوق تسحب ثمرة واحدة لكشف محتوياتها؟',
         'emoji': '📦',
@@ -1170,7 +1171,7 @@ def write_catalogue_rebalance_migration(stages):
         'commit;',
     ]
     MIGRATIONS.joinpath('029_rebalance_puzzle_mode_distribution.sql').write_text(
-        '\\n'.join(lines) + '\\n', encoding='utf-8'
+        '\n'.join(lines) + '\n', encoding='utf-8'
     )
 
 
