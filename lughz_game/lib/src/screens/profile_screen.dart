@@ -31,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _rank = 0;
   int _competitionPoints = 0;
   String _league = 'bronze';
+  String? _recoveredUserId;
 
   @override
   void initState() {
@@ -42,7 +43,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _authChanged() {
-    if (mounted) load();
+    if (!mounted) return;
+    load();
+    final user = CloudService.currentUser;
+    if (user == null || _recoveredUserId == user.id) return;
+    _recoveredUserId = user.id;
+    unawaited(_recoverProgressAfterSignIn());
+  }
+
+  Future<void> _recoverProgressAfterSignIn() async {
+    try {
+      final recovered = await _progress.restoreGuestProgressToAccount();
+      await LevelSessionService.instance.mergeGuestSessionToAccount();
+      await LevelSessionService.instance.restoreCloudSession();
+      try {
+        await SyncService().syncPending().timeout(const Duration(seconds: 12));
+      } catch (_) {
+        // The local recovery batch remains queued for the next connection.
+      }
+      if (!mounted) return;
+      setState(() {
+        _message = recovered > 0
+            ? 'تم تسجيل الدخول ودمج $recovered مرحلة من تقدم الضيف.'
+            : 'تم تسجيل الدخول ومزامنة تقدمك.';
+      });
+      await load();
+    } catch (error, stack) {
+      debugPrint('GOOGLE ACCOUNT RECOVERY DEFERRED: $error');
+      debugPrintStack(stackTrace: stack);
+      if (mounted) {
+        setState(() => _message =
+            'تم تسجيل الدخول، وسيكتمل دمج تقدمك عند توفر الاتصال.');
+      }
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (!CloudService.configured || !CloudService.initialized) {
+      setState(() => _message =
+          'تسجيل الدخول غير متاح الآن. يمكنك مواصلة اللعب كضيف.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = '';
+    });
+    try {
+      await CloudService.signInWithGoogle();
+      if (mounted) {
+        setState(() => _message =
+            'اختر حساب Google، وستعود إلى اللعبة تلقائياً بعد تأكيد الدخول.');
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _message = CloudService.authErrorForUi(error));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _progressChanged() {
@@ -326,10 +384,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   );
 
   Widget _accountCard() => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const Text('استرجاع الحساب أو إنشاء حساب', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+    const Text('تسجيل الدخول إلى حسابك', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
     const SizedBox(height: 5),
-    const Text('لاسترجاع تقدمك السابق استخدم البريد الإلكتروني نفسه الذي سجلت به من قبل.', style: TextStyle(color: LughzTheme.muted, fontSize: 12)),
+    const Text(
+      'سجّل الدخول بحساب Google بضغطة واحدة، أو استخدم البريد الإلكتروني إذا رغبت.',
+      style: TextStyle(color: LughzTheme.muted, fontSize: 12),
+    ),
+    const SizedBox(height: 12),
+    OutlinedButton.icon(
+      onPressed: _busy ? null : _signInWithGoogle,
+      icon: const Icon(Icons.g_mobiledata_rounded, size: 27),
+      label: Text(_busy ? 'جارٍ فتح Google…' : 'المتابعة باستخدام Google'),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: LughzTheme.mint, width: 1.3),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+    ),
     const SizedBox(height: 10),
+    const Row(children: [
+      Expanded(child: Divider(color: Colors.white24)),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10),
+        child: Text('أو بالبريد الإلكتروني',
+            style: TextStyle(color: LughzTheme.muted, fontSize: 11)),
+      ),
+      Expanded(child: Divider(color: Colors.white24)),
+    ]),
+    const SizedBox(height: 8),
     Wrap(spacing: 8, children: [
       ChoiceChip(
         label: const Text('لدي حساب سابق'),
