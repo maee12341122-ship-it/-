@@ -794,7 +794,7 @@ def make_stage(world,number,typ):
     stage['world']=world
     stage['number']=number
     stage['id']=f'W{world:02d}L{number:02d}'
-    stage['difficulty'] = (4 + ((number // 10) % 2)) if world == 16 else min(5, 1 + (number - 1) // 10)
+    stage['difficulty'] = min(5, 1 + (number - 1) // 10)
     # Keep the player-facing prompt direct. World/country identity belongs on the map,
     # not inside every question or title.
     if typ=='memoryMatch':
