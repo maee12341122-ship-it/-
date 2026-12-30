@@ -13,11 +13,26 @@ class WorldDetailScreen extends StatefulWidget {
   State<WorldDetailScreen> createState() => _WorldDetailScreenState();
 }
 
+enum _WorldDifficultyFilter { all, beginner, intermediate, hard }
+
+String _difficultyLabel(int value) => value <= 2
+    ? 'مبتدئ'
+    : value == 3
+        ? 'متوسط'
+        : 'صعب';
+
+Color _difficultyColor(int value) => value <= 2
+    ? LughzTheme.mint
+    : value == 3
+        ? LughzTheme.gold
+        : LughzTheme.coral;
+
 class _WorldDetailScreenState extends State<WorldDetailScreen> {
   final service = ProgressService();
   Set<String> completed = {};
   PuzzleType? filter;
   bool pictureCrosswordFilter = false;
+  _WorldDifficultyFilter difficultyFilter = _WorldDifficultyFilter.all;
   String loadError = '';
   bool loading = true;
 
@@ -45,18 +60,40 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
   Widget build(BuildContext context) {
     final allItems = levelsForWorld(widget.world.id).toList()
       ..sort((a, b) => a.number.compareTo(b.number));
+    final difficultyItems = allItems.where((level) {
+      switch (difficultyFilter) {
+        case _WorldDifficultyFilter.all:
+          return true;
+        case _WorldDifficultyFilter.beginner:
+          return level.difficulty <= 2;
+        case _WorldDifficultyFilter.intermediate:
+          return level.difficulty == 3;
+        case _WorldDifficultyFilter.hard:
+          return level.difficulty >= 4;
+      }
+    }).toList();
+    final difficultyCounts = <_WorldDifficultyFilter, int>{
+      _WorldDifficultyFilter.all: allItems.length,
+      _WorldDifficultyFilter.beginner:
+          allItems.where((level) => level.difficulty <= 2).length,
+      _WorldDifficultyFilter.intermediate:
+          allItems.where((level) => level.difficulty == 3).length,
+      _WorldDifficultyFilter.hard:
+          allItems.where((level) => level.difficulty >= 4).length,
+    };
     final typeCounts = <PuzzleType, int>{};
-    for (final item in allItems.where((level) => level.crosswordLayout == null)) {
+    for (final item in difficultyItems.where((level) => level.crosswordLayout == null)) {
       typeCounts[item.type] = (typeCounts[item.type] ?? 0) + 1;
     }
     final pictureCrosswordCount =
-        allItems.where((level) => level.crosswordLayout != null).length;
-    final items = pictureCrosswordFilter
-        ? allItems.where((level) => level.crosswordLayout != null).toList()
-        : filter == null
-            ? allItems
-            : allItems.where((level) =>
-                level.type == filter && level.crosswordLayout == null).toList();
+        difficultyItems.where((level) => level.crosswordLayout != null).length;
+    final items = difficultyItems.where((level) {
+      if (pictureCrosswordFilter) return level.crosswordLayout != null;
+      if (filter != null) {
+        return level.type == filter && level.crosswordLayout == null;
+      }
+      return true;
+    }).toList();
     final done = allItems.where((e) => completed.contains(e.id)).length;
     final progress = allItems.isEmpty ? 0.0 : done / allItems.length;
 
@@ -75,6 +112,50 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
             if (loadError.isNotEmpty) Card(child: ListTile(leading: const Icon(Icons.warning_amber_rounded), title: Text(loadError), trailing: IconButton(onPressed: load, icon: const Icon(Icons.refresh)))),
             if (loading) const LinearProgressIndicator(minHeight: 2),
             _worldHero(done: done, total: allItems.length, progress: progress),
+            const SizedBox(height: 15),
+            Row(children: [
+              const Expanded(
+                child: Text('مستوى الصعوبة',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+              ),
+              Text('تصنيف المراحل',
+                  style: TextStyle(color: LughzTheme.muted, fontSize: 11)),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                _DifficultyChip(
+                  title: 'الكل',
+                  count: difficultyCounts[_WorldDifficultyFilter.all]!,
+                  selected: difficultyFilter == _WorldDifficultyFilter.all,
+                  color: LughzTheme.blue,
+                  onTap: () => setState(() => difficultyFilter = _WorldDifficultyFilter.all),
+                ),
+                _DifficultyChip(
+                  title: 'مبتدئ',
+                  count: difficultyCounts[_WorldDifficultyFilter.beginner]!,
+                  selected: difficultyFilter == _WorldDifficultyFilter.beginner,
+                  color: LughzTheme.mint,
+                  onTap: () => setState(() => difficultyFilter = _WorldDifficultyFilter.beginner),
+                ),
+                _DifficultyChip(
+                  title: 'متوسط',
+                  count: difficultyCounts[_WorldDifficultyFilter.intermediate]!,
+                  selected: difficultyFilter == _WorldDifficultyFilter.intermediate,
+                  color: LughzTheme.gold,
+                  onTap: () => setState(() => difficultyFilter = _WorldDifficultyFilter.intermediate),
+                ),
+                _DifficultyChip(
+                  title: 'صعب',
+                  count: difficultyCounts[_WorldDifficultyFilter.hard]!,
+                  selected: difficultyFilter == _WorldDifficultyFilter.hard,
+                  color: LughzTheme.coral,
+                  onTap: () => setState(() => difficultyFilter = _WorldDifficultyFilter.hard),
+                ),
+              ],
+            ),
             const SizedBox(height: 18),
             Row(children: [
               const Expanded(child: Text('مسارات التفكير', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
@@ -291,7 +372,16 @@ class _LevelTile extends StatelessWidget {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(level.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
-              Text('مرحلة ${level.number} • ${level.type.label} • ${'★' * level.difficulty}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LughzTheme.muted, fontSize: 11)),
+              Text(
+                'مرحلة ${level.number} • ${level.type.label} • ${_difficultyLabel(level.difficulty)} • ${'★' * level.difficulty}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _difficultyColor(level.difficulty).withOpacity(.9),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ])),
             const SizedBox(width: 8),
             Icon(completed ? Icons.check_circle : unlocked ? Icons.play_circle_fill : Icons.lock_outline, color: completed ? LughzTheme.mint : unlocked ? accent : LughzTheme.muted),
@@ -300,4 +390,40 @@ class _LevelTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _DifficultyChip extends StatelessWidget {
+  const _DifficultyChip({
+    required this.title,
+    required this.count,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String title;
+  final int count;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ChoiceChip(
+        selected: selected,
+        onSelected: (_) => onTap(),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        label: Text('$title ($count)'),
+        selectedColor: color.withOpacity(.20),
+        backgroundColor: LughzTheme.panel,
+        side: BorderSide(
+          color: selected ? color : Colors.white12,
+          width: selected ? 1.4 : 1,
+        ),
+        labelStyle: TextStyle(
+          color: selected ? color : Colors.white70,
+          fontSize: 11,
+          fontWeight: FontWeight.w900,
+        ),
+      );
 }
