@@ -887,63 +887,59 @@ def payload_for_sql(stage):
 
 
 def build_new_stages(existing, existing_rows):
-    """Return the 867 new stage records, preserving legacy IDs and slots."""
+    """Build the 867 new records and balance their modes around immutable legacy stages."""
     all_stages=[]
     for world in range(1,21):
         already=existing.get(world,set())
         for number in range(1,51):
-            if number in already: continue
-            # Every world cycles through all active puzzle engines. With at least 37
-            # new slots in every legacy world, all modes are guaranteed present.
-            typ=TYPE_ORDER[(number-1)%len(TYPE_ORDER)]
+            if number in already:
+                continue
+            typ=ACTIVE_TYPE_ORDER[(number-1)%len(ACTIVE_TYPE_ORDER)]
             all_stages.append(make_stage(world,number,typ))
     expected=1000-133
     if len(all_stages)!=expected:
         raise SystemExit(f'Expected {expected} new levels, generated {len(all_stages)}')
 
-    # Guarantee every world has every engine at least twice, not just once.
-    # Reassign only newly-created empty slots; legacy stage IDs/content remain untouched.
+    # Keep every legacy ID and stage record fixed. Allocate the newly-created
+    # slots to whichever active mode currently has the fewest stages in that
+    # world. The 17 active modes therefore stay as even as the legacy catalogue
+    # permits, instead of overproducing logic riddles from retired engine slots.
     for world in range(1,21):
         legacy_types=Counter(
             next((key for key,value in DB_TYPE.items() if value==row['type']),row['type'])
             for row in existing_rows.values() if row['world']==world
         )
         legacy_types.pop('mathChallenge', None)
-        world_stages=[stage for stage in all_stages if stage['world']==world]
-        while True:
-            total=legacy_types + Counter(stage['type'] for stage in world_stages)
-            deficient=[typ for typ in ACTIVE_TYPE_ORDER if total[typ] < 2]
-            if not deficient:
-                break
-            target=deficient[0]
-            candidates=[stage for stage in world_stages if total[stage['type']] > 2]
-            if not candidates:
-                raise SystemExit(f'Cannot ensure two levels for {target} in world {world}')
-            candidates.sort(key=lambda stage:(-total[stage['type']], stage['number']))
-            replace_stage=candidates[0]
-            replacement=make_stage(world,replace_stage['number'],target)
-            replace_stage.clear()
-            replace_stage.update(replacement)
+        world_stages=sorted(
+            (stage for stage in all_stages if stage['world']==world),
+            key=lambda stage:stage['number'],
+        )
+        totals=Counter(legacy_types)
+        for stage in world_stages:
+            fixed_type=FINAL_GENERATED_OVERRIDES.get(stage['id'],{}).get('type')
+            target=fixed_type or min(
+                ACTIVE_TYPE_ORDER,
+                key=lambda mode:(totals[mode],ACTIVE_TYPE_ORDER.index(mode)),
+            )
+            if target not in ACTIVE_TYPE_ORDER:
+                raise SystemExit(f'Invalid fixed mode {target} for {stage["id"]}')
+            replacement=make_stage(world,stage['number'],target)
+            stage.clear()
+            stage.update(replacement)
+            totals[target]+=1
 
-    ids=[s['id'] for s in all_stages]
-    if len(set(ids))!=len(ids):raise SystemExit('Generated stage IDs are not unique')
-    for w in range(1,21):
-        present=already=existing.get(w,set())
-        generated={s['number'] for s in all_stages if s['world']==w}
-        merged=present|generated
+        deficient=[mode for mode in ACTIVE_TYPE_ORDER if totals[mode] < 2]
+        if deficient:
+            raise SystemExit(f'World {world} is missing required modes: {deficient}')
+
+        generated={stage['number'] for stage in world_stages}
+        merged=set(existing.get(world,set()))|generated
         if merged!=set(range(1,51)):
-            raise SystemExit(f'World {w} stage numbering invalid: {len(merged)} stages')
-        types={s['type'] for s in all_stages if s['world']==w}
-        legacy_types={next((key for key,value in DB_TYPE.items() if value==r['type']),r['type']) for r in existing_rows.values() if r['world']==w}
-        legacy_modes = legacy_types - {'mathChallenge'} - RETIRED_TYPES
-        if len((types|legacy_modes) & set(ACTIVE_TYPE_ORDER))!=len(ACTIVE_TYPE_ORDER):
-            raise SystemExit(f'World {w} is missing one or more modes: {sorted(types|legacy_types)}')
-        mode_counts=Counter(
-            next((key for key,value in DB_TYPE.items() if value==r['type']),r['type'])
-            for r in existing_rows.values() if r['world']==w
-        ) + Counter(s['type'] for s in all_stages if s['world']==w)
-        if any(mode_counts[mode] < 2 for mode in ACTIVE_TYPE_ORDER):
-            raise SystemExit(f'World {w} must contain at least two stages for every puzzle type')
+            raise SystemExit(f'World {world} stage numbering invalid: {len(merged)} stages')
+
+    ids=[stage['id'] for stage in all_stages]
+    if len(set(ids))!=len(ids):
+        raise SystemExit('Generated stage IDs are not unique')
     return all_stages
 
 
@@ -1118,6 +1114,66 @@ def write_non_math_migration(all_stages):
     MIGRATIONS.joinpath('016_non_math_puzzle_catalogue.sql').write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
 
+def write_catalogue_rebalance_migration(stages):
+    """Write a forward-only migration for the regenerated 867 bundled stages."""
+    def sql_text(value):
+        return "'" + str(value).replace("'", "''") + "'"
+
+    lines = [
+        '-- LUGHZ 029: rebalance all 17 active puzzle modes in every world.',
+        '-- Stable stage IDs, stage numbers, player progress and CMS-managed rows are preserved.',
+        '-- Apply only after 028; do not edit or replay historical migrations 001-028.',
+        'begin;',
+        '',
+        'update public.levels as l',
+        'set game_type = r.game_type, difficulty = r.difficulty,',
+        '    title = r.title, clue = r.clue, public_payload = r.public_payload,',
+        '    hint_first = r.hint_first, hint_second = r.hint_second',
+        'from (values',
+    ]
+    level_rows=[]
+    for stage in stages:
+        payload=json.dumps(payload_for_sql(stage),ensure_ascii=False,separators=(',',':'))
+        level_rows.append('  (' + ','.join([
+            sql_text(stage['id']),
+            sql_text(DB_TYPE[stage['type']]),
+            str(stage['difficulty']),
+            sql_text(stage['title']),
+            sql_text(stage['clue']),
+            sql_text(payload) + '::jsonb',
+            sql_text(stage['hint']),
+            sql_text(stage['second']),
+        ]) + ')')
+    lines += [',\n'.join(level_rows)]
+    lines += [
+        ') as r(id, game_type, difficulty, title, clue, public_payload, hint_first, hint_second)',
+        'where l.id = r.id and l.is_live_managed = false;',
+        '',
+        'insert into private.level_answers(level_id, accepted_answers)',
+        'select seed.id, array[seed.answer]::text[]',
+        'from (values',
+    ]
+    answer_rows=[
+        '  (' + sql_text(stage['id']) + ',' + sql_text(stage['answer']) + ')'
+        for stage in stages
+    ]
+    lines += [',\n'.join(answer_rows)]
+    lines += [
+        ') as seed(id, answer)',
+        'join public.levels stored on stored.id = seed.id and stored.is_live_managed = false',
+        'on conflict (level_id) do update set accepted_answers = excluded.accepted_answers',
+        'where exists (',
+        '  select 1 from public.levels l',
+        '  where l.id = excluded.level_id and l.is_live_managed = false',
+        ');',
+        '',
+        'commit;',
+    ]
+    MIGRATIONS.joinpath('029_rebalance_puzzle_mode_distribution.sql').write_text(
+        '\\n'.join(lines) + '\\n', encoding='utf-8'
+    )
+
+
 def generate():
     existing=read_existing_catalogue()
     existing_rows=read_existing_rows()
@@ -1133,6 +1189,7 @@ def generate():
         if override:
             stage.update(override)
             stage['payload'] = {'emoji': stage['emoji'], 'options': stage['options']}
+    write_catalogue_rebalance_migration(offline_stages)
     # Offline catalogue.
     CONTENT_OUT.write_text(
         "// GENERATED FILE. Source: tool/generate_catalogue_1000.py\n"
