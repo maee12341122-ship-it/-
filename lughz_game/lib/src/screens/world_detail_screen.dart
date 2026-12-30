@@ -58,8 +58,7 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final allItems = levelsForWorld(widget.world.id).toList()
-      ..sort((a, b) => a.number.compareTo(b.number));
+    final allItems = levelsForWorld(widget.world.id);
     final difficultyItems = allItems.where((level) {
       switch (difficultyFilter) {
         case _WorldDifficultyFilter.all:
@@ -236,6 +235,7 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
                 final unlocked = isLevelUnlocked(level, completed);
                 return _LevelTile(
                   level: level,
+                  sequenceNumber: levelSequenceNumber(level),
                   completed: isDone,
                   unlocked: unlocked,
                   accent: widget.world.color,
@@ -342,8 +342,9 @@ class _ModeCard extends StatelessWidget {
 }
 
 class _LevelTile extends StatelessWidget {
-  const _LevelTile({required this.level, required this.completed, required this.unlocked, required this.accent, required this.onTap});
+  const _LevelTile({required this.level, required this.sequenceNumber, required this.completed, required this.unlocked, required this.accent, required this.onTap});
   final PuzzleLevel level;
+  final int sequenceNumber;
   final bool completed;
   final bool unlocked;
   final Color accent;
@@ -373,7 +374,7 @@ class _LevelTile extends StatelessWidget {
               Text(level.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
               Text(
-                'مرحلة ${level.number} • ${level.type.label} • ${_difficultyLabel(level.difficulty)} • ${'★' * level.difficulty}',
+                'مرحلة $sequenceNumber • ${level.type.label} • ${_difficultyLabel(level.difficulty)} • ${'★' * level.difficulty}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
