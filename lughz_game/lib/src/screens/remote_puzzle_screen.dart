@@ -996,7 +996,7 @@ class _RemotePuzzleScreenState extends State<RemotePuzzleScreen> {
       onWillPop: _confirmExit,
       child: Scaffold(
       appBar: AppBar(
-        title: Text('العالم ${level.world} • المرحلة ${level.number}'),
+        title: Text('العالم ${level.world} • المرحلة ${levelSequenceNumber(level)}'),
         actions: [
           const PlayerEconomyBar(),
           IconButton(
