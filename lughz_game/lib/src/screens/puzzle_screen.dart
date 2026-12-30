@@ -455,7 +455,7 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
 
     final scaffold = Scaffold(
       appBar: AppBar(
-        title: Text('المرحلة ${level.number} • العالم ${level.world}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        title: Text('المرحلة ${levelSequenceNumber(level)} • العالم ${level.world}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         actions: const [PlayerEconomyBar()],
       ),
       body: SafeArea(
