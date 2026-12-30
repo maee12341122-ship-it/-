@@ -13,6 +13,7 @@ dependencies:
   connectivity_plus: ^7.3.2
   audioplayers: ^6.8.1
   supabase_flutter: ^2.8.0
+  google_sign_in: ^7.2.0
   google_mobile_ads: ^9.3.0
 
 dev_dependencies:
