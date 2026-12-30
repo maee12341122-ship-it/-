@@ -56,6 +56,7 @@ try:
     sql025 = read("supabase/migrations/025_database_performance_indexes.sql")
     sql026 = read("supabase/migrations/026_profile_rls_with_check_initplan.sql")
     sql027 = read("supabase/migrations/027_merge_published_admin_read_policies.sql")
+    sql028 = read("supabase/migrations/028_admin_cms_game_types_alignment.sql")
     pubspec = read("pubspec.yaml")
     codemagic = read("codemagic.yaml")
     readme = read("README.md")
@@ -89,8 +90,19 @@ try:
            and sql027.count("to anon") == 4
            and "public.is_lughz_admin()" in sql027
            and not re.search(r"(?im)^grant\s+(insert|update|delete|all)", sql027))
-    record("README and build guide document the migration sequence through 027",
-           "001" in readme and "027" in readme and "027" in build_guide)
+    record("028 CMS type allowlist is transactional and excludes retired game modes",
+           transaction_ok(sql028)
+           and all(f"'{name}'" in sql028 for name in [
+               "picture_word", "letter_grid", "proverb", "crossword", "treasure",
+               "password", "memory_match", "visual_pattern", "quick_choice",
+               "logic_riddle", "maze_path", "odd_one_out", "picture_logic",
+               "connect_pairs", "common_link", "multi_select", "sequence_order",
+           ])
+           and all(f"'{name}'" not in sql028 for name in [
+               "number_pattern", "math_challenge", "sequence_challenge",
+           ]))
+    record("README and build guide document the migration sequence through 028",
+           "001" in readme and "028" in readme and "028" in build_guide)
     record("Flutter gitignore is at the project root and excludes local configuration",
            (ROOT / ".gitignore").is_file()
            and "android/local.properties" in gitignore
