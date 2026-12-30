@@ -1,12 +1,26 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CloudService {
   static const String _rawUrl = String.fromEnvironment('SUPABASE_URL');
   static const String _rawKey =
       String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+  /// Google Web OAuth client ID (not its secret). On Android this is the
+  /// serverClientId used to mint an ID token accepted by Supabase Auth.
+  static const String _googleServerClientId =
+      String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+  static const String _googleIosClientId =
+      String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+  static Future<void>? _googleInitialization;
+  static bool _googleInitialized = false;
+  static const List<String> _googleScopes = <String>[
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+  ];
 
   static String get _url => _rawUrl.trim();
   static String get _key => _rawKey.trim();
@@ -157,6 +171,79 @@ class CloudService {
     return adminNotifier.value;
   }
 
+  static Future<void> _ensureGoogleInitialized() async {
+    if (_googleInitialized) return;
+    if (_googleServerClientId.trim().isEmpty) {
+      throw StateError(
+        'إعداد Google غير مكتمل: أضف GOOGLE_SERVER_CLIENT_ID إلى مجموعة LUGHZ في Codemagic.',
+      );
+    }
+
+    _googleInitialization ??= GoogleSignIn.instance.initialize(
+      clientId: _googleIosClientId.trim().isEmpty
+          ? null
+          : _googleIosClientId.trim(),
+      serverClientId: _googleServerClientId.trim(),
+    );
+
+    try {
+      await _googleInitialization;
+      _googleInitialized = true;
+    } catch (_) {
+      _googleInitialization = null;
+      rethrow;
+    }
+  }
+
+  /// Uses the native Google account chooser on Android/iOS/macOS, then
+  /// exchanges Google's ID/access tokens with Supabase Auth. Web and
+  /// platforms without native authenticate support use Supabase OAuth.
+  static Future<void> signInWithGoogle() async {
+    final c = client;
+    if (c == null) {
+      throw StateError(
+        configured ? 'تعذر تهيئة الاتصال السحابي.' : configurationError,
+      );
+    }
+
+    final google = GoogleSignIn.instance;
+    if (kIsWeb || !google.supportsAuthenticate()) {
+      final launched = await c.auth.signInWithOAuth(OAuthProvider.google);
+      if (!launched) {
+        throw StateError('تعذر فتح صفحة تسجيل الدخول باستخدام Google.');
+      }
+      return;
+    }
+
+    await _ensureGoogleInitialized();
+    final account = await google.authenticate();
+    final idToken = account.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw StateError(
+        'لم تُرجع Google رمز الهوية. تحقق من Web Client ID وإعداد SHA-1.',
+      );
+    }
+
+    final existingAuthorization =
+        await account.authorizationClient.authorizationForScopes(
+      _googleScopes,
+    );
+    final authorization = existingAuthorization ??
+        await account.authorizationClient.authorizeScopes(_googleScopes);
+    final accessToken = authorization.accessToken;
+    if (accessToken.isEmpty) {
+      throw StateError(
+        'لم تُرجع Google رمز الوصول المطلوب. تحقق من إعداد صلاحيات البريد والملف الشخصي.',
+      );
+    }
+
+    await c.auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+      accessToken: accessToken,
+    );
+  }
+
   static String normalizeEmail(String email) => email.trim().toLowerCase();
 
   static bool isValidEmail(String email) => RegExp(
@@ -212,6 +299,10 @@ class CloudService {
     final message = raw.trim();
     final lower = message.toLowerCase();
 
+    if (error is GoogleSignInException &&
+        error.code == GoogleSignInExceptionCode.canceled) {
+      return 'تم إلغاء تسجيل الدخول باستخدام Google.';
+    }
     if (error is FormatException) return error.message;
     if (lower.contains('invalid api key') ||
         lower.contains('invalid apikey') ||
@@ -241,6 +332,13 @@ class CloudService {
 
   static Future<void> signOut() async {
     final c = client;
+    if (_googleInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (error) {
+        debugPrint('GOOGLE SIGN-OUT ERROR: $error');
+      }
+    }
     if (c != null) await c.auth.signOut();
     adminNotifier.value = false;
     adminRoleNotifier.value = null;
