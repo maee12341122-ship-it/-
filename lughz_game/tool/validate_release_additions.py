@@ -52,11 +52,51 @@ try:
     sql021 = read("supabase/migrations/021_rewards_recovery_sessions.sql")
     sql022 = read("supabase/migrations/022_picture_crossword_stages.sql")
     sql023 = read("supabase/migrations/023_distributed_crossword_worlds.sql")
+    sql024 = read("supabase/migrations/024_leaderboard_security_hardening.sql")
+    sql025 = read("supabase/migrations/025_database_performance_indexes.sql")
+    sql026 = read("supabase/migrations/026_profile_rls_with_check_initplan.sql")
+    sql027 = read("supabase/migrations/027_merge_published_admin_read_policies.sql")
     pubspec = read("pubspec.yaml")
     codemagic = read("codemagic.yaml")
+    readme = read("README.md")
+    build_guide = read("docs/BUILD_AND_PUBLISH_AR.md")
+    gitignore = read(".gitignore")
 
     record("021 reward/recovery migration is transactional", transaction_ok(sql021))
     record("022 picture crossword migration is transactional", transaction_ok(sql022))
+    record("024 leaderboard hardening is transactional", transaction_ok(sql024))
+    record("024 uses an invoker-security leaderboard without public profile names",
+           "security_invoker = true" in sql024
+           and "null::text as display_name" in sql024
+           and "get_competition_player_names_secure" in sql024)
+    record("024 revokes direct API execution of Auth trigger functions",
+           all(f"revoke all on function public.{name}()" in sql024
+               for name in ["on_user_created", "on_lughz_user_created_stats", "lughz_account_bootstrap_v1"]))
+    record("025 performance migration is transactional", transaction_ok(sql025))
+    record("025 indexes all 29 previously unindexed foreign keys",
+           len(re.findall(r"(?im)^create index if not exists idx_", sql025)) == 29)
+    record("025 optimizes 18 existing RLS policies without deleting player data",
+           len(re.findall(r"(?im)^alter policy ", sql025)) == 18
+           and "select auth.uid()" in sql025
+           and "delete from public." not in sql025.lower())
+    record("026 applies the RLS init-plan optimization to both profile UPDATE checks",
+           transaction_ok(sql026)
+           and "using (id = (select auth.uid()))" in sql026
+           and "with check (id = (select auth.uid()))" in sql026)
+    record("027 merges public/admin SELECT policies without granting writes",
+           transaction_ok(sql027)
+           and all(name in sql027 for name in ["public.worlds", "public.levels", "public.seasons", "public.game_events"])
+           and sql027.count("to anon") == 4
+           and "public.is_lughz_admin()" in sql027
+           and not re.search(r"(?im)^grant\\s+(insert|update|delete|all)", sql027))
+    record("README and build guide document the migration sequence through 027",
+           "001" in readme and "027" in readme and "027" in build_guide)
+    record("Flutter gitignore is at the project root and excludes local configuration",
+           (ROOT / ".gitignore").is_file()
+           and "android/local.properties" in gitignore
+           and "*.keystore" in gitignore)
+    record("both OTP request and verification surface actionable Supabase errors",
+           profile.count("CloudService.authErrorForUi(error)") >= 2)
     record("021 pays stage coins from server-owned reward_coins", "l.reward_coins" in sql021 and "level_completion" in sql021 and "already_completed" in sql021)
     record("021 avoids client-supplied XP and coin payouts", "p_xp" not in sql021 and "p_coins" not in sql021)
     record("guest import validates text answers and interaction proofs", "private.level_answers" in sql021 and "private.lughz_validate_interaction" in sql021)
