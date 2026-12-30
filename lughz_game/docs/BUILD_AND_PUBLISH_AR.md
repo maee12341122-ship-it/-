@@ -88,18 +88,19 @@ flutter build appbundle --release \
 
 ## تسجيل الدخول باستخدام Google
 
-تمت إضافة زر «المتابعة باستخدام Google» عبر Supabase Auth OAuth، مع رابط الرجوع إلى تطبيق Android:
+على Android يستخدم التطبيق نافذة اختيار حساب Google الأصلية عبر `google_sign_in` ثم يرسل رمزي Google إلى Supabase Auth. لا يطلب من اللاعب نسخ رمز OTP.
 
-`io.supabase.flutter://login-callback/`
+### إعداد Google Cloud وSupabase
 
-قبل اختبار الزر:
-1. افتح Supabase Dashboard للمشروع المرتبط ثم Authentication → Sign In / Providers → Google، وفعّل Google.
-2. أنشئ OAuth Client من نوع Web application في Google Cloud Console، وضع Client ID وClient Secret في إعداد مزود Google داخل Supabase (لا تضع Client Secret داخل Flutter أو Git).
-3. أضف رابط إعادة التوجيه الذي يعرضه Supabase ضمن Authorized redirect URIs في Google Cloud.
-4. أضف `io.supabase.flutter://login-callback/` إلى قائمة Redirect URLs المسموح بها في Supabase Auth.
-5. أعد بناء APK/AAB ثم اختبر اختيار الحساب والعودة للتطبيق ومزامنة تقدم الضيف.
+1. في Google Cloud Console أنشئ OAuth Client من نوع **Web application**. هذا هو معرّف الخادم الذي يمرر إلى التطبيق باسم `GOOGLE_SERVER_CLIENT_ID`.
+2. أنشئ OAuth Client آخر من نوع **Android** بالحزمة `com.lughz.game`، وأضف بصمة SHA-1 لشهادة التوقيع المستخدمة في الاختبار وشهادة الإصدار. أضف أكثر من بصمة إذا كنت تستخدم أكثر من شهادة.
+3. في Supabase Dashboard افتح Authentication → Sign In / Providers → Google، فعّل المزود، وأضف Web Client ID وClient Secret وAndroid Client ID ضمن إعدادات Google.
+4. أضف في مجموعة Codemagic المسماة `LUGHZ` المتغير `GOOGLE_SERVER_CLIENT_ID` بقيمة Web Client ID. يمكن إضافة `GOOGLE_IOS_CLIENT_ID` عند إعداد iOS.
+5. لا تضع Google Client Secret في Flutter أو في Git أو داخل ملف Dart defines؛ مكانه إعداد موفر Google في Supabase فقط.
+6. أعد بناء التطبيق واختبر نافذة اختيار الحساب، والعودة إلى اللعبة، وإنشاء/استعادة الحساب، ثم مزامنة تقدم الضيف.
 
-هذا المسار يستخدم شاشة اختيار الحساب التي تعرضها Google في تدفق OAuth؛ لا يعتمد على إدخال رمز OTP. تسجيل الدخول بالبريد يبقى كخيار احتياطي.
+يستعمل مسار Web أو المنصات التي لا تدعم المصادقة الأصلية تدفق Supabase OAuth الاحتياطي. رابط Android الاحتياطي المسجل في Manifest هو `io.supabase.flutter://login-callback/`، ويجب السماح به في Redirect URLs داخل Supabase.
+
 
 ## 7) بوابات ما قبل النشر
 
