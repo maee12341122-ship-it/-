@@ -174,7 +174,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       await load();
     } catch (error) {
-      if (mounted) setState(() => _message = 'تعذر إكمال العملية الآن. تحقق من البريد أو الرمز وحاول مجددًا.');
+      if (mounted) {
+        setState(() => _message = CloudService.authErrorForUi(error));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
