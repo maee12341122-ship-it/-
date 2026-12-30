@@ -906,6 +906,7 @@ def build_new_stages(existing, existing_rows):
     # slots to whichever active mode currently has the fewest stages in that
     # world. The 17 active modes therefore stay as even as the legacy catalogue
     # permits, instead of overproducing logic riddles from retired engine slots.
+    # Rebalance rerun: regenerate offline assets and the forward-only 029 SQL.
     for world in range(1,21):
         legacy_types=Counter(
             next((key for key,value in DB_TYPE.items() if value==row['type']),row['type'])
