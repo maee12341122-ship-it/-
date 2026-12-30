@@ -16,7 +16,7 @@
 
 ## ترحيلات Supabase
 
-ملفات قاعدة البيانات في `supabase/migrations/` مرقمة من `001` إلى `029`.
+ملفات قاعدة البيانات المطبقة حالياً في المشروع المرتبط تصل إلى `028`. يجري تجهيز `029_rebalance_puzzle_mode_distribution.sql` بواسطة سير عمل إعادة توليد الكتالوج؛ لا تطبّقه أو تعتبره منشوراً حتى يظهر الملف ويتحقق نجاح فحوصه.
 
 - قاعدة المشروع المرتبطة بالإصدار الحالي طُبّقت عليها الترحيلات `001–028` بالترتيب.
 - عند إعداد مشروع جديد، راجع النسخة الاحتياطية وإعدادات المشروع ثم طبّق كل ترحيل مرة واحدة بالترتيب.
@@ -26,12 +26,14 @@
 - الترحيل `025_database_performance_indexes.sql` يضيف فهارس لأعمدة المفاتيح الأجنبية ويحسّن تعبيرات سياسات RLS.
 - الترحيل `026_profile_rls_with_check_initplan.sql` يكمل تحسين شرط `WITH CHECK` لتحديث الملف الشخصي.
 - الترحيل `027_merge_published_admin_read_policies.sql` يدمج سياسات القراءة المنشورة/الإدارة مع الحفاظ على الصلاحيات نفسها.
-- الترحيل `028_admin_cms_game_types_alignment.sql` يوائم تحقق محرر الإدارة مع أنواع الألغاز الـ17 المعتمدة، ويمنع الأنواع القديمة التي أزيلت.\n- الترحيل `029_rebalance_puzzle_mode_distribution.sql` يوازن الأنماط الـ17 بين العوالم بالاعتماد على السجل المحلي النهائي، ويحدّث الإجابات الخاصة دون تغيير معرّفات المراحل أو أرقامها أو سجلات التقدم.
+- الترحيل `028_admin_cms_game_types_alignment.sql` يوائم تحقق محرر الإدارة مع أنواع الألغاز الـ17 المعتمدة، ويمنع الأنواع القديمة التي أزيلت.
+- عند تشغيل Actions workflow باسم `Rebalance LUGHZ catalogue` بنجاح، يُنشأ الترحيل `029_rebalance_puzzle_mode_distribution.sql` لتوازن الأنماط الـ17. لا تطبقه قبل أن ينشئه سير العمل وينجح التحقق.
 
 ## تسجيل الدخول وتصنيف المراحل
 
-- تسجيل Google متاح عبر Supabase Auth OAuth؛ فعّل Google Provider واضبط بيانات OAuth وروابط إعادة التوجيه وفق `docs/BUILD_AND_PUBLISH_AR.md`.
-- رابط Android للعودة من Google: `io.supabase.flutter://login-callback/`.
+- تسجيل Google على Android يستخدم نافذة اختيار الحساب الأصلية عبر `google_sign_in` ثم `signInWithIdToken` إلى Supabase Auth؛ الويب والمنصات غير المدعومة تستخدم OAuth الاحتياطي.
+- أضف `GOOGLE_SERVER_CLIENT_ID` إلى مجموعة Codemagic `LUGHZ`، واضبط Web/Android OAuth client IDs وSHA-1 وموفر Google في Supabase وفق `docs/BUILD_AND_PUBLISH_AR.md`.
+- رابط Android للعودة في مسار OAuth الاحتياطي: `io.supabase.flutter://login-callback/`.
 - تصنيف الصعوبة: مبتدئ (1–2)، متوسط (3)، صعب (4–5).
 - شاشة الكلمات المتقاطعة تستخدم تخطيطاً متجاوباً لتقليل التمرير وإبقاء الشبكة وبنك الحروف وأزرار اللعب ظاهرة معاً.
 
@@ -53,7 +55,7 @@ flutter test
 ## Codemagic
 
 - Workflow: `lughz_android`.
-- متغيرات الربط المطلوبة في مجموعة `LUGHZ`: `SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY`.
+- متغيرات الربط المطلوبة في مجموعة `LUGHZ`: `SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY` و`GOOGLE_SERVER_CLIENT_ID` (و`GOOGLE_IOS_CLIENT_ID` عند إعداد iOS).
 - توقيع Android: احتفظ بإعداد keystore الإنتاجي الحالي في Codemagic.
 - لا تفعّل الإعلانات الآن. `LUGHZ_ADS_ENABLED` افتراضياً `false`.
 
