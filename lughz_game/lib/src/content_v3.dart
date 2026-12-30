@@ -712,11 +712,11 @@ final phase4Levels = <PuzzleLevel>[
       letters: const ['ا', 'ل', 'أ', 'ن', 'د', 'ي', 'ز', 'ر', 'ك', 'م'],
       answer: 'الأنديز'),
 
-  // World 16: the championship. Every puzzle here is difficulty 4 or 5.
+  // World 16: the championship. Difficulty now rises with the global journey.
   _pick(
       number: 1,
       type: PuzzleType.logicRiddle,
-      difficulty: 4,
+      difficulty: 1,
       title: 'ترتيبك في السباق',
       emoji: '🏃',
       clue:
@@ -727,7 +727,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 2,
       type: PuzzleType.logicRiddle,
-      difficulty: 4,
+      difficulty: 1,
       title: 'لغز الغرفة',
       emoji: '🪟',
       clue:
@@ -738,7 +738,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 3,
       type: PuzzleType.logicRiddle,
-      difficulty: 4,
+      difficulty: 1,
       title: 'الملاحظة المباشرة',
       emoji: '👀',
       clue: 'على طاولة توجد بوصلة، خريطة، ومصباح. أي عبارة تصف وظيفة أداة واحدة بوضوح؟',
@@ -748,7 +748,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 4,
       type: PuzzleType.logicRiddle,
-      difficulty: 4,
+      difficulty: 1,
       title: 'سر الصندوق',
       emoji: '📦',
       clue:
@@ -759,7 +759,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 5,
       type: PuzzleType.logicRiddle,
-      difficulty: 4,
+      difficulty: 1,
       title: 'الطريق الصحيح',
       emoji: '🧭',
       clue: 'أنت عند مفترق طرق، ولافتة تشير إلى المكتبة والسوق. تريد الوصول إلى المكتبة. أي دليل تعتمد عليه؟',
@@ -769,7 +769,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 6,
       type: PuzzleType.logicRiddle,
-      difficulty: 5,
+      difficulty: 1,
       title: 'رسالة مجهولة',
       emoji: '✉️',
       clue: 'وجدت رسالة داخل كتاب مستعار، وفي آخرها توقيع باسم صاحب الكتاب. ما الدليل الأقوى لمعرفة مرسلها؟',
@@ -779,7 +779,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 7,
       type: PuzzleType.logicRiddle,
-      difficulty: 5,
+      difficulty: 1,
       title: 'الصادق والكاذب',
       emoji: '🏝️',
       clue:
@@ -790,7 +790,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 8,
       type: PuzzleType.logicRiddle,
-      difficulty: 5,
+      difficulty: 1,
       title: 'ملاحظة أم احتمال',
       emoji: '👣',
       clue:
@@ -801,7 +801,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 9,
       type: PuzzleType.logicRiddle,
-      difficulty: 5,
+      difficulty: 1,
       title: 'ترتيب المقاعد',
       emoji: '🪑',
       clue: 'في صف من ثلاثة مقاعد، يجلس فهد في الوسط وراشد على يساره. من يشغل المقعد الأيمن؟',
@@ -812,7 +812,7 @@ final phase4Levels = <PuzzleLevel>[
   _pick(
       number: 10,
       type: PuzzleType.oddOneOut,
-      difficulty: 5,
+      difficulty: 1,
       title: 'أدوات الاتجاه',
       emoji: '🧭',
       clue: 'بوصلة، خريطة، لافتة اتجاه، وميزان حرارة: أي أداة لا تساعد مباشرة على معرفة الاتجاه؟',
