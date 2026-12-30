@@ -1,0 +1,62 @@
+name: Rebalance LUGHZ catalogue
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "lughz_game/tool/generate_catalogue_1000.py"
+      - "lughz_game/tool/validate_catalogue_data.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lughz-catalogue-regeneration
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate the balanced catalogue and forward migration
+        working-directory: lughz_game
+        run: python tool/generate_catalogue_1000.py
+
+      - name: Validate all generated puzzle data
+        working-directory: lughz_game
+        run: |
+          python tool/validate_catalogue_data.py
+          python tool/validate_release_additions.py
+
+      - name: Keep applied historical migrations immutable
+        run: |
+          git checkout -- lughz_game/supabase/migrations/007_catalogue_1000.sql
+          git checkout -- lughz_game/supabase/migrations/016_non_math_puzzle_catalogue.sql
+
+      - name: Commit regenerated catalogue and migration 029
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            lughz_game/lib/src/generated_catalogue_1000.dart \
+            lughz_game/supabase/migrations/029_rebalance_puzzle_mode_distribution.sql \
+            lughz_game/docs/CATALOGUE_1000_INDEX.csv \
+            lughz_game/docs/CATALOGUE_1000_REPORT_AR.md
+          if git diff --cached --quiet; then
+            echo "No catalogue output changes."
+            exit 0
+          fi
+          git commit -m "Regenerate balanced 17-mode catalogue"
+          git push
