@@ -544,8 +544,38 @@ final levels = <PuzzleLevel>[
   ...generatedCatalogueLevels,
 ];
 
-List<PuzzleLevel> levelsForWorld(int worldId) =>
-    levels.where((level) => level.world == worldId).toList();
+int _difficultyBand(int difficulty) =>
+    difficulty <= 2 ? 0 : difficulty == 3 ? 1 : 2;
+
+/// Main stages are arranged in three progressive bands while keeping each
+/// stable stage ID, original slot number and saved progress intact.
+/// Optional picture-crossword stages (51–55) remain after the 50 main stages.
+int _compareWorldProgression(PuzzleLevel a, PuzzleLevel b) {
+  final aBonus = isWorldCrosswordBonus(a);
+  final bBonus = isWorldCrosswordBonus(b);
+  if (aBonus != bBonus) return aBonus ? 1 : -1;
+  if (aBonus) return a.number.compareTo(b.number);
+
+  final band = _difficultyBand(a.difficulty).compareTo(_difficultyBand(b.difficulty));
+  if (band != 0) return band;
+  final difficulty = a.difficulty.compareTo(b.difficulty);
+  if (difficulty != 0) return difficulty;
+  return a.number.compareTo(b.number);
+}
+
+List<PuzzleLevel> levelsForWorld(int worldId) {
+  final result = levels.where((level) => level.world == worldId).toList();
+  result.sort(_compareWorldProgression);
+  return result;
+}
+
+/// Player-facing sequence position. The underlying stage number remains the
+/// stable catalogue slot used by CMS and server records.
+int levelSequenceNumber(PuzzleLevel level) {
+  final ordered = levelsForWorld(level.world);
+  final index = ordered.indexWhere((item) => item.id == level.id);
+  return index < 0 ? level.number : index + 1;
+}
 
 PuzzleLevel? levelById(String id) {
   for (final level in levels) {
@@ -591,11 +621,10 @@ bool isWorldUnlocked(int worldId, Set<String> completedIds) {
 /// main journey's world-to-world progression.
 bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   if (!isWorldUnlocked(level.world, completedIds)) return false;
-  final previous = levels
-      .where((item) => item.world == level.world && item.number < level.number)
-      .toList()
-    ..sort((a, b) => b.number.compareTo(a.number));
-  return previous.isEmpty || completedIds.contains(previous.first.id);
+  final ordered = levelsForWorld(level.world);
+  final index = ordered.indexWhere((item) => item.id == level.id);
+  if (index <= 0) return index == 0;
+  return completedIds.contains(ordered[index - 1].id);
 }
 
 /// First unfinished main-journey stage. Optional crosswords are surfaced only
@@ -641,9 +670,7 @@ PuzzleLevel? nextPlayableLevelAfter(
   // Use the same branched world order shown on the Journey map, rather than
   // the storage order of the catalogue (which groups worlds by numeric ID).
   final orderedLevels = <PuzzleLevel>[
-    for (final world in worlds)
-      ...((levelsForWorld(world.id).toList()
-        ..sort((a, b) => a.number.compareTo(b.number)))),
+    for (final world in worlds) ...levelsForWorld(world.id),
   ];
   final orderedCurrentIndex =
       orderedLevels.indexWhere((level) => level.id == currentLevelId);
