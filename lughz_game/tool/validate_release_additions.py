@@ -90,15 +90,16 @@ try:
            and sql027.count("to anon") == 4
            and "public.is_lughz_admin()" in sql027
            and not re.search(r"(?im)^grant\s+(insert|update|delete|all)", sql027))
+    cms_new_allowlist = sql028.split("$new$", 2)[1] if "$new$" in sql028 else ""
     record("028 CMS type allowlist is transactional and excludes retired game modes",
            transaction_ok(sql028)
-           and all(f"'{name}'" in sql028 for name in [
+           and all(f"'{name}'" in cms_new_allowlist for name in [
                "picture_word", "letter_grid", "proverb", "crossword", "treasure",
                "password", "memory_match", "visual_pattern", "quick_choice",
                "logic_riddle", "maze_path", "odd_one_out", "picture_logic",
                "connect_pairs", "common_link", "multi_select", "sequence_order",
            ])
-           and all(f"'{name}'" not in sql028 for name in [
+           and all(f"'{name}'" not in cms_new_allowlist for name in [
                "number_pattern", "math_challenge", "sequence_challenge",
            ]))
     record("README and build guide document the migration sequence through 028",
