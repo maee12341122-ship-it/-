@@ -13173,7 +13173,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L11",
     world: 16, number: 11,
-    type: PuzzleType.logicRiddle, difficulty: 5,
+    type: PuzzleType.logicRiddle, difficulty: 2,
     title: "ملف الاستنتاج • 16/11",
     clue: "16/11 — سامي أثقل من رنا، وهند أثقل من سامي. من الأخف؟",
     emoji: "🕵️",
@@ -13194,7 +13194,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L12",
     world: 16, number: 12,
-    type: PuzzleType.mazePath, difficulty: 5,
+    type: PuzzleType.mazePath, difficulty: 2,
     title: "متاهة الطريق المتشعب • 16/12",
     clue: "16/12 — ابدأ من نقطة البداية، وتحرك بين الخانات المتجاورة حتى تصل إلى المخرج.",
     emoji: "🧭",
@@ -13215,7 +13215,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L13",
     world: 16, number: 13,
-    type: PuzzleType.oddOneOut, difficulty: 5,
+    type: PuzzleType.oddOneOut, difficulty: 2,
     title: "فحص التصنيف • 16/13",
     clue: "16/13 — اكتشف العنصر الذي لا ينتمي إلى بقية المجموعة: أكسجين، نيتروجين، هيليوم، ملح.",
     emoji: "👀",
@@ -13236,7 +13236,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L14",
     world: 16, number: 14,
-    type: PuzzleType.logicRiddle, difficulty: 5,
+    type: PuzzleType.logicRiddle, difficulty: 2,
     title: "ملف الاستنتاج • 16/14",
     clue: "16/14 — مها أطول من ليان، ورنا أقصر من ليان. من الأطول؟",
     emoji: "🕵️",
@@ -13257,7 +13257,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L15",
     world: 16, number: 15,
-    type: PuzzleType.pictureLogic, difficulty: 5,
+    type: PuzzleType.pictureLogic, difficulty: 2,
     title: "قراءة المشهد • 16/15",
     clue: "16/15 — في الصورة مرآة أمام مصباح مضاء. أين يمكن رؤية انعكاس المصباح؟",
     emoji: "🪞",
@@ -13278,7 +13278,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L16",
     world: 16, number: 16,
-    type: PuzzleType.connectPairs, difficulty: 5,
+    type: PuzzleType.connectPairs, difficulty: 2,
     title: "شبكة العلاقات • 16/16",
     clue: "16/16 — صل كل عنصر في العمود الأول بوصفه أو وظيفته الصحيحة في العمود الثاني.",
     emoji: "🌉",
@@ -13299,7 +13299,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L17",
     world: 16, number: 17,
-    type: PuzzleType.commonLink, difficulty: 5,
+    type: PuzzleType.commonLink, difficulty: 2,
     title: "الرابط الخفي • 16/17",
     clue: "16/17 — ما الرابط المشترك بين العناصر التالية؟ الربيع، الصيف، الخريف، الشتاء.",
     emoji: "🔗",
@@ -13320,7 +13320,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L18",
     world: 16, number: 18,
-    type: PuzzleType.multiSelect, difficulty: 5,
+    type: PuzzleType.multiSelect, difficulty: 2,
     title: "مجموعة المعايير • 16/18",
     clue: "16/18 — اختر الثدييات من المجموعة.",
     emoji: "✅",
@@ -13341,7 +13341,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L19",
     world: 16, number: 19,
-    type: PuzzleType.sequenceOrder, difficulty: 5,
+    type: PuzzleType.sequenceOrder, difficulty: 2,
     title: "ترتيب الخطوات • 16/19",
     clue: "16/19 — رتّب مراحل معالجة خام معدني بصورة عامة.",
     emoji: "📶",
@@ -13362,7 +13362,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L20",
     world: 16, number: 20,
-    type: PuzzleType.pictureWord, difficulty: 4,
+    type: PuzzleType.pictureWord, difficulty: 2,
     title: "قراءة الرمز • 16/20",
     clue: "16/20 — ما الكلمة التي تعني: أداة قديمة لتقدير الوقت اعتماداً على ظل الشمس؟",
     emoji: "☀️",
@@ -13383,7 +13383,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L21",
     world: 16, number: 21,
-    type: PuzzleType.letterGrid, difficulty: 4,
+    type: PuzzleType.letterGrid, difficulty: 3,
     title: "مختبر الحروف • 16/21",
     clue: "16/21 — كوّن كلمة تعني: جزيء حيوي يتكون من سلاسل أحماض أمينية.",
     emoji: "🧬",
@@ -13404,7 +13404,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L22",
     world: 16, number: 22,
-    type: PuzzleType.proverb, difficulty: 4,
+    type: PuzzleType.proverb, difficulty: 3,
     title: "ميزان الحكمة • 16/22",
     clue: "16/22 — أكمل الحكمة: «إذا عرف السبب بطل ...».",
     emoji: "📜",
@@ -13425,7 +13425,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L23",
     world: 16, number: 23,
-    type: PuzzleType.crossword, difficulty: 4,
+    type: PuzzleType.crossword, difficulty: 3,
     title: "تقاطع المعاني • 16/23",
     clue: "16/23 — ما الكلمة التي تعني: طريقة محددة لتنظيم البيانات أو عرضها؟",
     emoji: "🧾",
@@ -13446,7 +13446,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L24",
     world: 16, number: 24,
-    type: PuzzleType.treasure, difficulty: 4,
+    type: PuzzleType.treasure, difficulty: 3,
     title: "صندوق المفردات • 16/24",
     clue: "16/24 — ما اسم الشيء الذي يُوصف بأنه: كسر في الصخور تتحرك على جانبيه الكتل؟",
     emoji: "⛰️",
@@ -13467,7 +13467,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L25",
     world: 16, number: 25,
-    type: PuzzleType.password, difficulty: 4,
+    type: PuzzleType.password, difficulty: 3,
     title: "شفرة الكلمة • 16/25",
     clue: "16/25 — ما الكلمة التي يعبّر عنها الرمز ⚖️؟ توازن بصري أو هندسي بين أجزاء الشكل.",
     emoji: "⚖️",
@@ -13488,7 +13488,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L26",
     world: 16, number: 26,
-    type: PuzzleType.logicRiddle, difficulty: 4,
+    type: PuzzleType.logicRiddle, difficulty: 3,
     title: "ملف الاستنتاج • 16/26",
     clue: "16/26 — هند أثقل من آدم، وعمر أثقل من هند. من الأخف؟",
     emoji: "🕵️",
@@ -13509,7 +13509,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L27",
     world: 16, number: 27,
-    type: PuzzleType.memoryMatch, difficulty: 4,
+    type: PuzzleType.memoryMatch, difficulty: 3,
     title: "أرشيف الذاكرة • 16/27",
     clue: "16/27 — اكشف البطاقات وطابق الرموز المتشابهة. عدد الأزواج: 5.",
     emoji: "🧠",
@@ -13530,7 +13530,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L28",
     world: 16, number: 28,
-    type: PuzzleType.visualPattern, difficulty: 4,
+    type: PuzzleType.visualPattern, difficulty: 3,
     title: "إيقاع بصري • 16/28",
     clue: "16/28 — ما الرمز التالي في النمط؟ ◆  ◇  ◆  ⬟  ◆  ◇  ◆  ؟",
     emoji: "🔷",
@@ -13551,7 +13551,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L29",
     world: 16, number: 29,
-    type: PuzzleType.quickChoice, difficulty: 4,
+    type: PuzzleType.quickChoice, difficulty: 3,
     title: "تحدي الملاحظة السريع • 16/29",
     clue: "16/29 — دخلت غرفة فوجدت مصباحاً مضاءً وباباً مفتوحاً. ما الأمر المؤكد؟",
     emoji: "💡",
@@ -13572,7 +13572,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L30",
     world: 16, number: 30,
-    type: PuzzleType.logicRiddle, difficulty: 5,
+    type: PuzzleType.logicRiddle, difficulty: 3,
     title: "ملف الاستنتاج • 16/30",
     clue: "16/30 — ثلاثة صناديق: الأحمر والأزرق والأخضر. المفتاح ليس في الأحمر، والعبارة «ليس في الأزرق» خاطئة. أين المفتاح؟",
     emoji: "🕵️",
@@ -13593,7 +13593,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L31",
     world: 16, number: 31,
-    type: PuzzleType.mazePath, difficulty: 5,
+    type: PuzzleType.mazePath, difficulty: 4,
     title: "متاهة الطريق المتشعب • 16/31",
     clue: "16/31 — ابدأ من نقطة البداية، وتحرك بين الخانات المتجاورة حتى تصل إلى المخرج.",
     emoji: "🧭",
@@ -13614,7 +13614,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L32",
     world: 16, number: 32,
-    type: PuzzleType.oddOneOut, difficulty: 5,
+    type: PuzzleType.oddOneOut, difficulty: 4,
     title: "فحص التصنيف • 16/32",
     clue: "16/32 — اكتشف العنصر الذي لا ينتمي إلى بقية المجموعة: الفاعل، المفعول، المبتدأ، الحديقة.",
     emoji: "👀",
@@ -13635,7 +13635,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L33",
     world: 16, number: 33,
-    type: PuzzleType.logicRiddle, difficulty: 5,
+    type: PuzzleType.logicRiddle, difficulty: 4,
     title: "ملف الاستنتاج • 16/33",
     clue: "16/33 — نادر وصل قبل رنا، ورنا وصل قبل هند. من وصل في المنتصف؟",
     emoji: "🕵️",
@@ -13656,7 +13656,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L34",
     world: 16, number: 34,
-    type: PuzzleType.pictureLogic, difficulty: 5,
+    type: PuzzleType.pictureLogic, difficulty: 4,
     title: "قراءة المشهد • 16/34",
     clue: "16/34 — تظهر لافتة عليها شوكة وملعقة أمام مبنى. ما النشاط المرتبط بالمكان؟",
     emoji: "🍽️",
@@ -13677,7 +13677,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L35",
     world: 16, number: 35,
-    type: PuzzleType.connectPairs, difficulty: 5,
+    type: PuzzleType.connectPairs, difficulty: 4,
     title: "شبكة العلاقات • 16/35",
     clue: "16/35 — صل كل عنصر في العمود الأول بوصفه أو وظيفته الصحيحة في العمود الثاني.",
     emoji: "🌉",
@@ -13698,7 +13698,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L36",
     world: 16, number: 36,
-    type: PuzzleType.commonLink, difficulty: 5,
+    type: PuzzleType.commonLink, difficulty: 4,
     title: "الرابط الخفي • 16/36",
     clue: "16/36 — ما الرابط المشترك بين العناصر التالية؟ القرنية، القزحية، الشبكية، البؤبؤ.",
     emoji: "🔗",
@@ -13719,7 +13719,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L37",
     world: 16, number: 37,
-    type: PuzzleType.multiSelect, difficulty: 5,
+    type: PuzzleType.multiSelect, difficulty: 4,
     title: "مجموعة المعايير • 16/37",
     clue: "16/37 — اختر تقنيات تستخدم في أمن المعلومات.",
     emoji: "✅",
@@ -13740,7 +13740,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L38",
     world: 16, number: 38,
-    type: PuzzleType.sequenceOrder, difficulty: 5,
+    type: PuzzleType.sequenceOrder, difficulty: 4,
     title: "ترتيب الخطوات • 16/38",
     clue: "16/38 — رتّب خطوات الملاحة باستخدام خريطة.",
     emoji: "📶",
@@ -13761,7 +13761,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L39",
     world: 16, number: 39,
-    type: PuzzleType.pictureWord, difficulty: 5,
+    type: PuzzleType.pictureWord, difficulty: 4,
     title: "قراءة الرمز • 16/39",
     clue: "16/39 — ما الكلمة التي تعني: متوسط أحوال الطقس في منطقة خلال مدة طويلة؟",
     emoji: "🌤️",
@@ -13803,7 +13803,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L41",
     world: 16, number: 41,
-    type: PuzzleType.proverb, difficulty: 4,
+    type: PuzzleType.proverb, difficulty: 5,
     title: "ميزان الحكمة • 16/41",
     clue: "16/41 — أكمل الحكمة: «من طلب العلا سهر ...».",
     emoji: "📜",
@@ -13824,7 +13824,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L42",
     world: 16, number: 42,
-    type: PuzzleType.crossword, difficulty: 4,
+    type: PuzzleType.crossword, difficulty: 5,
     title: "تقاطع المعاني • 16/42",
     clue: "16/42 — ما الكلمة التي تعني: الجزء الذي يتفاعل معه المستخدم في النظام؟",
     emoji: "📱",
@@ -13845,7 +13845,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L43",
     world: 16, number: 43,
-    type: PuzzleType.treasure, difficulty: 4,
+    type: PuzzleType.treasure, difficulty: 5,
     title: "صندوق المفردات • 16/43",
     clue: "16/43 — ما اسم الشيء الذي يُوصف بأنه: جزء من النبات يتكون غالباً بعد الإخصاب ويحمل البذور؟",
     emoji: "🍎",
@@ -13866,7 +13866,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L44",
     world: 16, number: 44,
-    type: PuzzleType.password, difficulty: 4,
+    type: PuzzleType.password, difficulty: 5,
     title: "شفرة الكلمة • 16/44",
     clue: "16/44 — ما الكلمة التي يعبّر عنها الرمز 🟦؟ مقدار السطح الذي يشغله شكل مستوٍ.",
     emoji: "🟦",
@@ -13887,7 +13887,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L45",
     world: 16, number: 45,
-    type: PuzzleType.logicRiddle, difficulty: 4,
+    type: PuzzleType.logicRiddle, difficulty: 5,
     title: "ملف الاستنتاج • 16/45",
     clue: "16/45 — ثلاثة صناديق: الأحمر والأزرق والأخضر. المفتاح ليس في الأحمر، والعبارة «ليس في الأزرق» خاطئة. أين المفتاح؟",
     emoji: "🕵️",
@@ -13908,7 +13908,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L46",
     world: 16, number: 46,
-    type: PuzzleType.memoryMatch, difficulty: 4,
+    type: PuzzleType.memoryMatch, difficulty: 5,
     title: "أرشيف الذاكرة • 16/46",
     clue: "16/46 — اكشف البطاقات وطابق الرموز المتشابهة. عدد الأزواج: 4.",
     emoji: "🧠",
@@ -13929,7 +13929,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L47",
     world: 16, number: 47,
-    type: PuzzleType.visualPattern, difficulty: 4,
+    type: PuzzleType.visualPattern, difficulty: 5,
     title: "إيقاع بصري • 16/47",
     clue: "16/47 — ما الرمز التالي في النمط؟ ▲  ■  ●  ▲  ■  ●  ؟",
     emoji: "🔷",
@@ -13950,7 +13950,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L48",
     world: 16, number: 48,
-    type: PuzzleType.quickChoice, difficulty: 4,
+    type: PuzzleType.quickChoice, difficulty: 5,
     title: "تحدي الملاحظة السريع • 16/48",
     clue: "16/48 — وجدت مظلة مبللة عند مدخل مبنى، والأرض حولها عليها قطرات ماء. ما التفسير الأقرب؟",
     emoji: "☔",
@@ -13971,7 +13971,7 @@ final generatedCatalogueLevels = <PuzzleLevel>[
   PuzzleLevel(
     id: "W16L49",
     world: 16, number: 49,
-    type: PuzzleType.logicRiddle, difficulty: 4,
+    type: PuzzleType.logicRiddle, difficulty: 5,
     title: "ملف الاستنتاج • 16/49",
     clue: "16/49 — سامي أطول من مها، وليان أقصر من مها. من الأطول؟",
     emoji: "🕵️",
