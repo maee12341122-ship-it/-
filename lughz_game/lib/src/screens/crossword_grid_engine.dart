@@ -1065,7 +1065,10 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.contain,
-                  child: _board(cellSize: cellSize),
+                  child: SizedBox(
+                    width: _layout.columns * cellSize + 14,
+                    child: _board(cellSize: cellSize),
+                  ),
                 ),
               ),
             ),
