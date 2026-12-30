@@ -125,7 +125,7 @@ try:
            and "private.level_answers" in sql029)
     record("029 never deletes player progress or changes stable IDs/level slots",
            "delete from" not in sql029.lower()
-           and not re.search(r"(?im)^\s*set\s+(id|level_number)\s*=, sql029))
+           and not re.search(r"(?im)^\\s*set\\s+(id|level_number)\\s*=", sql029))
     record("app progression orders main stages by difficulty and keeps bonus crosswords last",
            "levelsForWorld(int worldId)" in catalogue
            and "_compareWorldProgression" in catalogue
