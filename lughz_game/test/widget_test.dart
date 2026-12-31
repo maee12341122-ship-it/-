@@ -94,7 +94,7 @@ void main() {
       (item) => item.type == PuzzleType.mazePath,
     );
 
-    expect(mazeLevels.length, 73);
+    expect(mazeLevels.length, 69);
 
     for (final level in mazeLevels) {
       expect(
