@@ -8,7 +8,6 @@ import 'src/lughz_app.dart';
 import 'src/services/cloud_service.dart';
 import 'src/services/game_settings_service.dart';
 import 'src/services/remote_content_service.dart';
-import 'src/services/rewarded_hint_ads.dart';
 import 'src/services/sync_service.dart';
 
 /// Starts the game UI before waiting for optional platform services.
@@ -27,7 +26,6 @@ Future<void> main() async {
 
   // None of these optional services is allowed to delay or block the game UI.
   unawaited(_loadLocalSettingsSafely());
-  unawaited(_initializeAdsSafely());
   unawaited(_initializeCloudServices());
 }
 
@@ -57,16 +55,6 @@ Future<void> _loadLocalSettingsSafely() async {
     debugPrint('Game settings loaded successfully.');
   } catch (error, stack) {
     debugPrint('GAME SETTINGS ERROR: $error');
-    debugPrintStack(stackTrace: stack);
-  }
-}
-
-Future<void> _initializeAdsSafely() async {
-  try {
-    await RewardedHintAds.initialize();
-    debugPrint('Rewarded ads initialized.');
-  } catch (error, stack) {
-    debugPrint('REWARDED ADS ERROR: $error');
     debugPrintStack(stackTrace: stack);
   }
 }
