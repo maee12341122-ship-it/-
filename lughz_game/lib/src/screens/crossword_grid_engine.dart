@@ -1059,7 +1059,7 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
               ],
             ),
             SizedBox(height: compact ? 6 : 9),
-            _activeClue(),
+            _activeClue(compact: compact),
             SizedBox(height: compact ? 5 : 8),
             Expanded(
               child: Center(
@@ -1086,7 +1086,7 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                 ),
               ),
               SizedBox(height: compact ? 3 : 6),
-              _letterBank(),
+              _letterBank(keySize: compact ? 40.0 : 48.0),
             ],
             if (_message.isNotEmpty && !_won)
               Padding(
@@ -1123,7 +1123,7 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
               ),
             if (!_won) ...[
               SizedBox(height: compact ? 4 : 7),
-              _hintControls(),
+              _hintControls(compact: compact),
               SizedBox(height: compact ? 3 : 6),
               Row(
                 children: [
@@ -1167,5 +1167,4 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
       },
     );
   }
-}
 }
