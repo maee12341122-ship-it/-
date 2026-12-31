@@ -169,11 +169,22 @@ try:
                "_WorldDifficultyFilter.intermediate",
                "_WorldDifficultyFilter.hard",
            ]))
+    crossword_build = crossword_engine[crossword_engine.rfind("Widget build(BuildContext context)"):]
     record("crossword stage uses a responsive no-scroll gameplay layout",
-           "return LayoutBuilder(" in crossword_engine
-           and "SingleChildScrollView(" not in crossword_engine[crossword_engine.rfind("Widget build(BuildContext context)"):] 
-           and "_board(cellSize: cellSize)" in crossword_engine
-           and "_letterBank()" in crossword_engine)
+           "return LayoutBuilder(" in crossword_build
+           and "SingleChildScrollView(" not in crossword_build
+           and "_board(cellSize: cellSize)" in crossword_build
+           and "_letterBank(keySize:" in crossword_build
+           and "_hintControls(compact: compact)" in crossword_build
+           and "_activeClue(compact: compact)" in crossword_build
+           and crossword_engine.rstrip().endswith("}\\n}"))
+    record("crossword layout supplies all required responsive widget arguments",
+           "Widget _letterBank({required double keySize})" in crossword_engine
+           and "Widget _hintControls({required bool compact})" in crossword_engine
+           and "Widget _activeClue({bool compact = false})" in crossword_engine
+           and "_letterBank(keySize:" in crossword_build
+           and "_hintControls(compact:" in crossword_build)
+
     record("021 pays stage coins from server-owned reward_coins", "l.reward_coins" in sql021 and "level_completion" in sql021 and "already_completed" in sql021)
     record("021 avoids client-supplied XP and coin payouts", "p_xp" not in sql021 and "p_coins" not in sql021)
     record("guest import validates text answers and interaction proofs", "private.level_answers" in sql021 and "private.lughz_validate_interaction" in sql021)
