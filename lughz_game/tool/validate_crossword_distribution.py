@@ -105,7 +105,7 @@ record('guest active-stage drafts merge without overwriting account drafts',
 # calling the lower-level merge method directly. Keep this gate aligned with
 # the public API and verify that all recovery steps precede the cloud sync.
 progress_recovery = profile.find(
-    'recoveredStages = await _progress.restoreGuestProgressToAccount();'
+    'final recovered = await _progress.restoreGuestProgressToAccount();'
 )
 session_merge = profile.find(
     'await LevelSessionService.instance.mergeGuestSessionToAccount();'
