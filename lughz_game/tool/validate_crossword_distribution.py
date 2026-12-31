@@ -101,25 +101,32 @@ record('guest progress merges into the authenticated account',
        'mergeGuestProgressIntoAccount' in progress and 'ownerId' in progress)
 record('guest active-stage drafts merge without overwriting account drafts',
        'mergeGuestSessionIntoAccount' in sessions and 'prefs.containsKey(targetKey)' in sessions)
-# The current sign-in flow uses the full recovery entry point rather than
-# calling the lower-level merge method directly. Keep this gate aligned with
-# the public API and verify that all recovery steps precede the cloud sync.
-progress_recovery = profile.find(
+# Inspect the dedicated recovery method rather than relying on the
+# first matching string anywhere in the screen file. This prevents comments,
+# unrelated handlers, or duplicate call sites from satisfying the gate.
+recovery_start = profile.find('Future<void> _recoverProgressAfterSignIn()')
+recovery_end = profile.find('Future<void> _signInWithGoogle()', recovery_start)
+recovery_body = profile[recovery_start:recovery_end] if recovery_start >= 0 and recovery_end > recovery_start else ''
+progress_recovery = recovery_body.find(
     'final recovered = await _progress.restoreGuestProgressToAccount();'
 )
-session_merge = profile.find(
+session_merge = recovery_body.find(
     'await LevelSessionService.instance.mergeGuestSessionToAccount();'
 )
-cloud_restore = profile.find(
+cloud_restore = recovery_body.find(
     'await LevelSessionService.instance.restoreCloudSession();'
 )
-cloud_sync = profile.find('await SyncService().syncPending()')
+cloud_sync = recovery_body.find('await SyncService().syncPending()')
+auth_listener = profile.find('unawaited(_recoverProgressAfterSignIn())')
 record(
     'account sign-in performs progress/session recovery before cloud sync',
-    progress_recovery >= 0
+    recovery_start >= 0
+    and recovery_end > recovery_start
+    and progress_recovery >= 0
     and session_merge > progress_recovery
     and cloud_restore > session_merge
-    and cloud_sync > cloud_restore,
+    and cloud_sync > cloud_restore
+    and auth_listener >= 0,
 )
 
 failed = [item for item in checks if not item[1]]
