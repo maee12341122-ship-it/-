@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import 'shell_screen.dart';
 
-/// Animated brand intro shown before the player enters the game.
+/// Animated ABQARI WORLD brand intro shown before the player enters the game.
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
 
@@ -184,17 +184,27 @@ class _IntroScreenState extends State<IntroScreen>
                         child: Column(
                           children: [
                             const Text(
-                              'لُغــز',
+                              'عالم عبقري',
                               style: TextStyle(
-                                fontSize: 42,
-                                letterSpacing: 2,
+                                fontSize: 38,
+                                letterSpacing: 1,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 8),
+                            const Text(
+                              'ABQARI WORLD',
+                              style: TextStyle(
+                                color: LughzTheme.mint,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2.0,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
                             Text(
-                              'فكّر • اكتشف • تقدّم',
+                              'فكّر • اكتشف • تحدَّ',
                               style: TextStyle(
                                 color: LughzTheme.mint.withOpacity(.92),
                                 fontSize: 14,
@@ -202,7 +212,7 @@ class _IntroScreenState extends State<IntroScreen>
                                 letterSpacing: 1.3,
                               ),
                             ),
-                            const SizedBox(height: 36),
+                            const SizedBox(height: 30),
                             SizedBox(
                               width: 94,
                               child: ClipRRect(
@@ -216,7 +226,7 @@ class _IntroScreenState extends State<IntroScreen>
                             ),
                             const SizedBox(height: 12),
                             const Text(
-                              'نجهّز لك رحلة مليئة بالألغاز...',
+                              'نجهّز لك عالمًا مليئًا بالتحديات...',
                               style: TextStyle(
                                 color: LughzTheme.muted,
                                 fontSize: 11,
@@ -235,7 +245,7 @@ class _IntroScreenState extends State<IntroScreen>
               left: 0,
               right: 0,
               child: Text(
-                'LUGHZ  •  PUZZLE ADVENTURE',
+                'ABQARI WORLD  •  THINK BEYOND',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white.withOpacity(.28),
