@@ -17,10 +17,6 @@ class CloudService {
       String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
   static Future<void>? _googleInitialization;
   static bool _googleInitialized = false;
-  static const List<String> _googleScopes = <String>[
-    'https://www.googleapis.com/auth/userinfo.email',
-    'https://www.googleapis.com/auth/userinfo.profile',
-  ];
 
   static String get _url => _rawUrl.trim();
   static String get _key => _rawKey.trim();
@@ -224,24 +220,19 @@ class CloudService {
       );
     }
 
-    final existingAuthorization =
-        await account.authorizationClient.authorizationForScopes(
-      _googleScopes,
-    );
-    final authorization = existingAuthorization ??
-        await account.authorizationClient.authorizeScopes(_googleScopes);
-    final accessToken = authorization.accessToken;
-    if (accessToken.isEmpty) {
-      throw StateError(
-        'لم تُرجع Google رمز الوصول المطلوب. تحقق من إعداد صلاحيات البريد والملف الشخصي.',
-      );
-    }
-
-    await c.auth.signInWithIdToken(
+    // Supabase can authenticate with Google's ID token alone. Avoid
+    // requesting additional OAuth scopes here: that can launch a second
+    // consent flow after the account picker and return a misleading
+    // "canceled" result even though the user selected an account.
+    final response = await c.auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: idToken,
-      accessToken: accessToken,
     );
+    if (response.session == null || c.auth.currentUser == null) {
+      throw StateError(
+        'أعادت Google رمز الهوية، لكن Supabase لم ينشئ جلسة دخول. تحقق من إعداد موفر Google ومعرّفات OAuth في Supabase.',
+      );
+    }
   }
 
   static String normalizeEmail(String email) => email.trim().toLowerCase();
