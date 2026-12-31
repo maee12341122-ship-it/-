@@ -8,6 +8,8 @@ workflows:
     environment:
       flutter: stable
       java: 17
+      android_signing:
+        - lughz_maeen_release
       groups:
         - LUGHZ
 
@@ -198,7 +200,31 @@ workflows:
           }
 
           ls -lh "$APK" "$AAB"
-          echo "ALL ANDROID ARTIFACTS VERIFIED"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT" || {
+            echo "ERROR: Android SDK path is missing; cannot verify APK signing."
+            exit 1
+          }
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" || {
+            echo "ERROR: apksigner was not found in Android build-tools."
+            exit 1
+          }
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+          jarsigner -verify -certs "$AAB" > aab-signature-verification.log 2>&1 || {
+            cat aab-signature-verification.log
+            echo "ERROR: AAB signature verification failed."
+            exit 1
+          }
+          grep -qi "jar verified" aab-signature-verification.log || {
+            cat aab-signature-verification.log
+            echo "ERROR: AAB does not report a verified signature."
+            exit 1
+          }
+          cat aab-signature-verification.log
+          echo "ALL ANDROID ARTIFACTS AND RELEASE SIGNATURES VERIFIED"
 
       - name: Prepare Download Artifacts
         script: |
