@@ -177,7 +177,7 @@ try:
            and "_letterBank(keySize:" in crossword_build
            and "_hintControls(compact: compact)" in crossword_build
            and "_activeClue(compact: compact)" in crossword_build
-           and crossword_engine.rstrip().endswith("}\\n}"))
+           and crossword_engine.rstrip().endswith("}\n}"))
     record("crossword layout supplies all required responsive widget arguments",
            "Widget _letterBank({required double keySize})" in crossword_engine
            and "Widget _hintControls({required bool compact})" in crossword_engine
