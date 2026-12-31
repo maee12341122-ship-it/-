@@ -1,6 +1,6 @@
 workflows:
   lughz_android:
-    name: LUGHZ Android 2.8.5+22
+    name: LUGHZ Android 2026.12.31+2026123101
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: lughz_game
@@ -60,7 +60,7 @@ workflows:
           chmod +x android/gradlew
           echo "Android local.properties configured."
 
-      - name: Verify Android Project Structure
+      - name: Verify Android Project Structure and Release Version
         script: |
           set -eu
 
@@ -69,7 +69,12 @@ workflows:
           test -f android/app/build.gradle
           test -f android/gradle/wrapper/gradle-wrapper.properties
 
-          echo "Android project structure verified."
+          grep -Fx 'version: 2026.12.31+2026123101' pubspec.yaml || {
+            echo "ERROR: Unexpected Flutter release version in pubspec.yaml."
+            exit 1
+          }
+
+          echo "Android project structure and Play release version verified."
 
       - name: Verify Supabase Variables
         script: |
