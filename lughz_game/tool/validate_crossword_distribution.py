@@ -92,7 +92,8 @@ record('second hint remains controlled by rewarded-ad availability',
        'RewardedHintAds.canRequestAds' in engine)
 
 pubspec = (ROOT / 'pubspec.yaml').read_text(encoding='utf-8')
-record('package version is 2.8.5+22', 'version: 2.8.5+22' in pubspec)
+record('package version is 2026.12.31+2026123101',
+       'version: 2026.12.31+2026123101' in pubspec)
 
 progress = (ROOT / 'lib/src/services/progress_service.dart').read_text(encoding='utf-8')
 sessions = (ROOT / 'lib/src/services/level_session_service.dart').read_text(encoding='utf-8')
@@ -101,9 +102,6 @@ record('guest progress merges into the authenticated account',
        'mergeGuestProgressIntoAccount' in progress and 'ownerId' in progress)
 record('guest active-stage drafts merge without overwriting account drafts',
        'mergeGuestSessionIntoAccount' in sessions and 'prefs.containsKey(targetKey)' in sessions)
-# Inspect the dedicated recovery method rather than relying on the
-# first matching string anywhere in the screen file. This prevents comments,
-# unrelated handlers, or duplicate call sites from satisfying the gate.
 recovery_start = profile.find('Future<void> _recoverProgressAfterSignIn()')
 recovery_end = profile.find('Future<void> _signInWithGoogle()', recovery_start)
 recovery_body = profile[recovery_start:recovery_end] if recovery_start >= 0 and recovery_end > recovery_start else ''
