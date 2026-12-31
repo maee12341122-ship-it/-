@@ -15,6 +15,13 @@ def releaseSigningConfigured = [
     value != null && !value.trim().isEmpty()
 }
 
+def isCodemagicBuild = "true".equalsIgnoreCase(System.getenv("CI"))
+if (isCodemagicBuild && !releaseSigningConfigured) {
+    throw new GradleException(
+        "Release signing is required on Codemagic. Add the lughz_maeen_release Android keystore under environment.android_signing."
+    )
+}
+
 android {
     namespace "com.lughz.game"
 
