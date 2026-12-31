@@ -1,7 +1,7 @@
 name: lughz
 description: Abqari World - Arabic brain, logic and puzzle game collection.
 publish_to: "none"
-version: 2.8.4+21
+version: 2.8.5+22
 environment:
   sdk: ">=3.10.0 <4.0.0"
 
