@@ -40,7 +40,7 @@ void main() {
       final bridge = levelsForWorld(11);
       expect(worldById(11)!.name, 'جسر العلاقات');
       expect(bridge.length, 50);
-      expect(bridge.take(6).every((l) => l.type == PuzzleType.connectPairs), isTrue);
+      expect(bridge.where((l) => l.number <= 6).every((l) => l.type == PuzzleType.connectPairs), isTrue);
       expect(bridge.map((l) => l.type).toSet(), activePuzzleTypes);
     });
 
@@ -84,9 +84,10 @@ void main() {
       }
     });
 
-    test('championship levels are all difficulty 4 or 5', () {
+    test('championship difficulty progresses through all five bands', () {
       for (final level in levelsForWorld(16)) {
-        expect(level.difficulty, greaterThanOrEqualTo(4), reason: level.id);
+        final expected = 1 + ((level.number - 1) ~/ 10);
+        expect(level.difficulty, expected, reason: level.id);
       }
     });
   });
@@ -234,7 +235,8 @@ void main() {
         ...levelsForWorld(1).map((l) => l.id),
         ...levelsForWorld(2).map((l) => l.id),
       };
-      expect(nextPlayableLevel(done).id, 'L1101');
+      expect(nextPlayableLevel(done).world, 11);
+      expect(nextPlayableLevel(done).id, levelsForWorld(11).first.id);
     });
   });
 
