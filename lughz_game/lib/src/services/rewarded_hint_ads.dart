@@ -4,7 +4,10 @@
 class RewardedHintAds {
   RewardedHintAds._();
 
-  static const bool adsEnabled = false;
+  static const bool adsEnabled = bool.fromEnvironment(
+    'LUGHZ_ADS_ENABLED',
+    defaultValue: false,
+  );
   static const int interstitialEveryCompletedLevels = 10;
 
   static bool get canRequestAds => false;
