@@ -871,7 +871,7 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
                 : _showFirstHint,
             icon: const Icon(Icons.lightbulb_outline_rounded, size: 15),
             label: Text(
-              _firstHintApplied ? 'استُخدم الأول' : 'تلميح أول • $_hearts',
+              _firstHintApplied ? 'استُخدم التلميح الأول' : 'تلميح أول • $_hearts',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: textSize, fontWeight: FontWeight.w800),
