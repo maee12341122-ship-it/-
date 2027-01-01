@@ -290,6 +290,8 @@ class PuzzleLevel {
     this.imageUrl = '',
     this.answerLength = 0,
     this.crosswordLayout,
+    this.uqiGameCode,
+    this.uqiStageNumber,
   });
 
   final String id;
@@ -328,6 +330,13 @@ class PuzzleLevel {
   /// Public answer length for server-validated stages; the answer itself stays private.
   final int answerLength;
   final CrosswordLayout? crosswordLayout;
+
+  /// UQI stages are additive and use stable IDs; legacy bundled levels keep
+  /// their existing IDs and storage untouched.
+  final String? uqiGameCode;
+  final int? uqiStageNumber;
+  bool get isUqi => uqiGameCode != null && uqiStageNumber != null;
+
   int get solutionLength => answerLength > 0 ? answerLength : answer.runes.length;
 
   /// A second, stronger hint for the rewarded-hint slot. It narrows the
