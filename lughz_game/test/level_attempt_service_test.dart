@@ -12,7 +12,7 @@ void main() {
   });
 
   group('LevelAttemptService', () {
-    test('locks for 30 seconds after two wrong attempts', () async {
+    test('locks for 10 seconds after two wrong attempts', () async {
       final service = LevelAttemptService(scopeResolver: () => 'player-a');
 
       final first = await service.recordWrong('L1');
@@ -25,7 +25,7 @@ void main() {
       expect(second['totalWrongAttempts'], 2);
       expect(second['attemptsRemaining'], 0);
       expect(second['locked'], isTrue);
-      expect(second['remainingSeconds'], inInclusiveRange(1, 30));
+      expect(second['remainingSeconds'], inInclusiveRange(1, LevelAttemptService.cooldownSeconds));
     });
 
     test('keeps the cooldown after a service is recreated', () async {
