@@ -16,6 +16,7 @@ import '../services/sync_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 
 /// Full picture-crossword gameplay: multiple intersecting words, an Arabic
 /// letter bank, persistent per-entry drafts and the regular LUGHZ hint wallet.
@@ -597,9 +598,11 @@ class _CrosswordGridEngineState extends State<CrosswordGridEngine> {
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => next.isRemote
-            ? RemotePuzzleScreen(level: next)
-            : PuzzleScreen(level: next),
+        builder: (_) => next.isUqi
+            ? UqiPuzzleScreen(level: next)
+            : next.isRemote
+                ? RemotePuzzleScreen(level: next)
+                : PuzzleScreen(level: next),
       ),
     );
   }
