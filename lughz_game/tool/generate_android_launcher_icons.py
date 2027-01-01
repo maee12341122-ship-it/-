@@ -6,7 +6,7 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "tool" / "branding" / "lughz_icon_blue_256.png"
+SOURCE = ROOT / "tool" / "branding" / "lughz_icon_blue_512.png"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
 
 if not SOURCE.is_file():
