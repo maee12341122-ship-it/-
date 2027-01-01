@@ -11,6 +11,11 @@ dependencies:
   shared_preferences: ^2.3.2
   connectivity_plus: ^7.3.2
   audioplayers: ^6.8.1
+  uqi_flutter:
+    git:
+      url: https://github.com/maee12341122-ship-it/Universal-Question-Intelligence.git
+      ref: main
+      path: packages/flutter
   supabase_flutter: ^2.8.0
   google_sign_in: ^7.2.0
 
