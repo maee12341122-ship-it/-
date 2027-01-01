@@ -336,7 +336,11 @@ class RemoteContentService {
     try {
       final summaries = await UqiGameService.worlds()
           .timeout(const Duration(seconds: 8));
-      final nextWorlds = List<WorldInfo>.of(worlds);
+      // Preserve the handcrafted order for legacy worlds. UQI-only worlds
+      // are tagged so a refresh can replace them without reordering the map.
+      final nextWorlds = worlds
+          .where((world) => world.themeColorHex?.startsWith('uqi:') != true)
+          .toList();
       final nextLevels = levels.where((level) => !level.isUqi).toList();
       var added = 0;
 
@@ -390,6 +394,8 @@ class RemoteContentService {
             color: palette[(summary.worldNumber - 1) % palette.length],
             levelCount: addedInWorld,
             unlockAfter: summary.worldNumber > 1 ? summary.worldNumber - 1 : null,
+            themeColorHex: 'uqi:${summary.worldNumber}',
+            sortOrder: 100000 + summary.worldNumber,
             isRemote: true,
           ));
         }
@@ -416,7 +422,6 @@ class RemoteContentService {
             isRemote: world.isRemote,
           );
         }
-        nextWorlds.sort((a, b) => a.id.compareTo(b.id));
         nextLevels.sort((a, b) {
           final byWorld = a.world.compareTo(b.world);
           return byWorld != 0 ? byWorld : a.number.compareTo(b.number);
