@@ -444,6 +444,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
+    if (_awaitingCode) ...[
+      const SizedBox(height: 6),
+      const Text(
+        'لتجنب فتح حساب منفصل، اختر حساب Google الذي يستخدم نفس البريد المكتوب أعلاه. البريد المختلف قد يفتح حساباً مستقلاً.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: LughzTheme.muted, fontSize: 11),
+      ),
+    ],
     const SizedBox(height: 10),
     const Row(children: [
       Expanded(child: Divider(color: Colors.white24)),
