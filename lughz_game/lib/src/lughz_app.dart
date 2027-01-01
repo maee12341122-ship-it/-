@@ -58,7 +58,7 @@ class _LughzAppState extends State<LughzApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'عالم عبقري',
+      title: 'عالم العبقري',
       debugShowCheckedModeBanner: false,
       theme: LughzTheme.dark(),
       locale: const Locale('ar'),
