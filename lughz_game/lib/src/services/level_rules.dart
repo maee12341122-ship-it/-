@@ -2,8 +2,11 @@
 class LevelRules {
   LevelRules._();
 
-  /// Two wrong attempts are allowed before a 30-second cooldown.
+  /// Two wrong attempts are allowed before a short cooldown.
   static const int maxMistakes = 2;
+
+  /// Keep normal play moving; competitive modes may define their own limits.
+  static const int wrongAttemptCooldownSeconds = 10;
 
   /// Time limit in seconds. Higher difficulty means less time.
   static int secondsForDifficulty(int difficulty) => switch (difficulty) {
