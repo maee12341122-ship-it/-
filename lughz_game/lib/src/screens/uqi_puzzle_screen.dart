@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:uqi_flutter/uqi_client.dart';
 
 import '../models.dart';
 import '../services/progress_service.dart';
