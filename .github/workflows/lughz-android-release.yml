@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY GOOGLE_SERVER_CLIENT_ID ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          for name in SUPABASE_URL SUPABASE_PUBLISHABLE_KEY GOOGLE_SERVER_CLIENT_ID ANDROID_KEYSTORE_BASE64 CM_KEYSTORE_PASSWORD CM_KEY_ALIAS CM_KEY_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::Missing required secret: ${name}. Add it to the android-release environment."
               exit 1
