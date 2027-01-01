@@ -110,7 +110,7 @@ jobs:
 
       - name: Run Flutter tests
         working-directory: lughz_game
-        run: flutter test
+        run: flutter test --timeout 30s
 
       - name: Build signed Android App Bundle
         working-directory: lughz_game
