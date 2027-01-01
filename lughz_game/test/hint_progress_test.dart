@@ -74,6 +74,19 @@ void main() {
     expect(await progress.xp(), 24);
   });
 
+  test('coins remain server-confirmed and refresh from the cloud wallet snapshot', () async {
+    final progress = ProgressService();
+
+    await progress.complete('OFFLINE-COINS-1');
+    expect(await progress.coins(), 0);
+
+    await progress.mergeCloudState(
+      completedIds: const <String>[],
+      cloudCoins: 42,
+    );
+    expect(await progress.coins(), 42);
+  });
+
   test('offline replay updates pending completion to the best stars', () async {
     final progress = ProgressService();
     await progress.complete('LOCAL-STAR-1', starsEarned: 1, xpEarned: 20);

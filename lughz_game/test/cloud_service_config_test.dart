@@ -51,6 +51,16 @@ void main() {
       expect(CloudService.isValidProjectUrl('not-a-url'), isFalse);
     });
 
+    test('explains a Google audience mismatch and how to correct OAuth IDs', () {
+      final message = CloudService.authErrorForUi(
+        Exception('invalid request: Unacceptable audience in id_token'),
+      );
+      expect(message, contains('GOOGLE_SERVER_CLIENT_ID'));
+      expect(message, contains('Web OAuth Client ID'));
+      expect(message, contains('Android OAuth Client ID'));
+      expect(message, contains('Supabase'));
+    });
+
     test('explains an Invalid API key response as a project/key mismatch', () {
       final message = CloudService.authErrorForUi(
         Exception('Invalid API key'),
