@@ -184,7 +184,7 @@ class _IntroScreenState extends State<IntroScreen>
                         child: Column(
                           children: [
                             const Text(
-                              'عالم عبقري',
+                              'عالم العبقري',
                               style: TextStyle(
                                 fontSize: 38,
                                 letterSpacing: 1,
