@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/lughz-auth-recovery-google-fallback-2027-01-01
 
 permissions:
   contents: read
