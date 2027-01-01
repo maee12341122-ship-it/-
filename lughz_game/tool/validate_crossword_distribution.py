@@ -103,28 +103,43 @@ record('guest progress merges into the authenticated account',
 record('guest active-stage drafts merge without overwriting account drafts',
        'mergeGuestSessionIntoAccount' in sessions and 'prefs.containsKey(targetKey)' in sessions)
 recovery_start = profile.find('Future<void> _recoverProgressAfterSignIn()')
-recovery_end = profile.find('Future<void> _signInWithGoogle()', recovery_start)
+recovery_end = profile.find('Future<void> _performProgressRecovery(String userId)', recovery_start)
 recovery_body = profile[recovery_start:recovery_end] if recovery_start >= 0 and recovery_end > recovery_start else ''
-progress_recovery = recovery_body.find(
+perform_start = recovery_end
+perform_end = profile.find('Future<void> _signInWithGoogle()', perform_start)
+perform_body = profile[perform_start:perform_end] if perform_start >= 0 and perform_end > perform_start else ''
+progress_recovery = perform_body.find(
     'final recovered = await _progress.restoreGuestProgressToAccount();'
 )
-session_merge = recovery_body.find(
+session_merge = perform_body.find(
     'await LevelSessionService.instance.mergeGuestSessionToAccount();'
 )
-cloud_restore = recovery_body.find(
+cloud_restore = perform_body.find(
     'await LevelSessionService.instance.restoreCloudSession();'
 )
-cloud_sync = recovery_body.find('await SyncService().syncPending()')
+cloud_sync = perform_body.find('await SyncService().syncPending()')
 auth_listener = profile.find('unawaited(_recoverProgressAfterSignIn())')
+verify_start = profile.find('Future<void> _verifyCode()')
+verify_end = profile.find('Future<void> _saveName()', verify_start)
+verify_body = profile[verify_start:verify_end] if verify_start >= 0 and verify_end > verify_start else ''
+google_body = profile[perform_end:verify_start] if perform_end >= 0 and verify_start > perform_end else ''
 record(
-    'account sign-in performs progress/session recovery before cloud sync',
+    'account sign-in shares one guarded recovery path before cloud sync',
     recovery_start >= 0
     and recovery_end > recovery_start
+    and '_recoveryInFlight' in profile
+    and '_recoveryUserId' in profile
+    and 'identical(_recoveryInFlight, task)' in recovery_body
     and progress_recovery >= 0
     and session_merge > progress_recovery
     and cloud_restore > session_merge
     and cloud_sync > cloud_restore
-    and auth_listener >= 0,
+    and auth_listener >= 0
+    and 'await _recoverProgressAfterSignIn()' in verify_body
+    and 'await _recoverProgressAfterSignIn()' in google_body
+    and 'استخدم Google بدلاً من رمز البريد' in profile
+    and 'إعادة إرسال الرمز' in profile
+    and 'العودة لخيارات الدخول' in profile,
 )
 
 failed = [item for item in checks if not item[1]]
