@@ -14,6 +14,7 @@ import '../services/game_settings_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 
 /// Interactive engine for the relation-style puzzle types:
 /// connectPairs, commonLink, multiSelect and sequenceOrder.
@@ -337,9 +338,11 @@ class _RelationEngineState extends State<RelationEngine> {
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => next.isRemote
-            ? RemotePuzzleScreen(level: next)
-            : PuzzleScreen(level: next),
+        builder: (_) => next.isUqi
+            ? UqiPuzzleScreen(level: next)
+            : next.isRemote
+                ? RemotePuzzleScreen(level: next)
+                : PuzzleScreen(level: next),
       ),
     );
   }
