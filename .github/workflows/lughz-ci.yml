@@ -1,0 +1,47 @@
+name: LUGHZ Flutter CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lughz_game/**"
+      - ".github/workflows/lughz-ci.yml"
+  pull_request:
+    paths:
+      - "lughz_game/**"
+      - ".github/workflows/lughz-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lughz-flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Analyze and test without release secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: lughz_game
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+      - name: Analyze Flutter source
+        run: flutter analyze --fatal-warnings --no-fatal-infos
+      - name: Run Flutter tests with per-test timeout
+        run: flutter test --timeout 30s
