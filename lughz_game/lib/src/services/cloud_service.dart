@@ -220,13 +220,25 @@ class CloudService {
       );
     }
 
-    // Supabase can authenticate with Google's ID token alone. Avoid
-    // requesting additional OAuth scopes here: that can launch a second
-    // consent flow after the account picker and return a misleading
-    // "canceled" result even though the user selected an account.
+    // Supabase's current Flutter reference requires both Google's ID
+    // token and access token. Ask for the email scope silently first; only
+    // show Google's scope-consent UI if the account has not granted it yet.
+    const emailScopes = <String>['email'];
+    final existingAuthorization =
+        await account.authorizationClient.authorizationForScopes(emailScopes);
+    final authorization = existingAuthorization ??
+        await account.authorizationClient.authorizeScopes(emailScopes);
+    final accessToken = authorization.accessToken.trim();
+    if (accessToken.isEmpty) {
+      throw StateError(
+        'لم تُرجع Google رمز الوصول المطلوب. أعد المحاولة واسمح بالوصول إلى بريدك.',
+      );
+    }
+
     final response = await c.auth.signInWithIdToken(
       provider: OAuthProvider.google,
       idToken: idToken,
+      accessToken: accessToken,
     );
     if (response.session == null || c.auth.currentUser == null) {
       throw StateError(
