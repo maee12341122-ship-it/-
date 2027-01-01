@@ -5,6 +5,7 @@ void main() {
   group('LevelRules', () {
     test('allows two wrong attempts before the cooldown', () {
       expect(LevelRules.maxMistakes, 2);
+      expect(LevelRules.wrongAttemptCooldownSeconds, 10);
       expect(LevelRules.remainingAttempts(0), 2);
       expect(LevelRules.remainingAttempts(1), 1);
       expect(LevelRules.remainingAttempts(2), 0);
