@@ -133,7 +133,11 @@ jobs:
             --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" \
             --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"
           test -s build/app/outputs/flutter-apk/app-release.apk
-          apksigner verify build/app/outputs/flutter-apk/app-release.apk
+          ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$ANDROID_SDK"
+          APKSIGNER="$(find "$ANDROID_SDK/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify build/app/outputs/flutter-apk/app-release.apk
 
       - name: Create artifact checksums
         working-directory: lughz_game
