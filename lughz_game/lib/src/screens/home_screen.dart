@@ -10,6 +10,7 @@ import '../services/in_app_notification_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 import 'settings_screen.dart';
 import 'world_atlas_widget.dart';
 import 'world_detail_screen.dart';
@@ -37,6 +38,9 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     CloudService.progressRevisionNotifier.addListener(_refreshAfterSync);
     refresh();
+    unawaited(RemoteContentService.refreshUqiStages().then((added) {
+      if (added > 0 && mounted) refresh();
+    }));
   }
 
   void _refreshAfterSync() {
@@ -76,6 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openWorld(WorldInfo world) async {
+    final added = await RemoteContentService.refreshUqiStages();
+    if (added > 0) await refresh();
     final unlocked = isWorldUnlocked(world.id, completed);
     if (!unlocked) {
       final prerequisite = prerequisiteWorldId(world.id);
@@ -113,6 +119,8 @@ class _HomeScreenState extends State<HomeScreen> {
       try {
         await RemoteContentService.refresh()
             .timeout(const Duration(seconds: 8));
+        await RemoteContentService.refreshUqiStages(force: true)
+            .timeout(const Duration(seconds: 8));
         await refresh();
       } catch (_) {
         // The bundled catalogue remains playable when the network is offline.
@@ -123,9 +131,11 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => next.isRemote
-            ? RemotePuzzleScreen(level: next)
-            : PuzzleScreen(level: next),
+        builder: (_) => next.isUqi
+            ? UqiPuzzleScreen(level: next)
+            : next.isRemote
+                ? RemotePuzzleScreen(level: next)
+                : PuzzleScreen(level: next),
       ),
     );
     await refresh();
