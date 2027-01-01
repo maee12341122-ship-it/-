@@ -217,6 +217,10 @@ try:
     record("pending guest import retries after auth/network recovery", "syncGuestProgressImport" in progress and "import_guest_progress_secure" in progress and "SyncService().syncPending" in profile)
     record("profile auth flow restores guest progression and active session", all(name in profile for name in ["restoreGuestProgressToAccount", "mergeGuestSessionToAccount", "restoreCloudSession"]))
     record("cloud session restores only newer snapshots", "cloudUpdated.isBefore(localUpdated)" in sessions)
+    record("app lifecycle flushes pending local draft writes",
+           "flushPendingLocalWrites" in sessions
+           and "flushPendingLocalWrites" in read("lib/src/lughz_app.dart")
+           and "pending local draft writes flush before the app backgrounds" in read("test/account_recovery_merge_test.dart"))
     record("offline session clear cannot resurrect old cloud stage", "_pendingCloudClearKey" in sessions and "clear_player_game_session_secure" in sessions)
     record("session cloud writes are serialized", "_cloudWriteTail" in sessions)
     record("sync restores guest data before cloud snapshot", "mergeGuestProgressLocally" in sync and "restoreCloudSession" in sync)

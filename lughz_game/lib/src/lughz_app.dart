@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/intro_screen.dart';
 import 'services/cloud_service.dart';
+import 'services/level_session_service.dart';
 import 'services/sync_service.dart';
 import 'theme.dart';
 
@@ -32,6 +33,15 @@ class _LughzAppState extends State<LughzApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _trySync();
+      return;
+    }
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      // Save operations are queued locally by every game engine. Drain the
+      // queue before Android backgrounds or detaches the Flutter activity.
+      unawaited(LevelSessionService.instance.flushPendingLocalWrites());
     }
   }
 
