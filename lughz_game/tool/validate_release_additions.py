@@ -151,6 +151,9 @@ try:
            "GoogleSignIn.instance" in cloud
            and "GOOGLE_SERVER_CLIENT_ID" in cloud
            and "google.authenticate()" in cloud
+           and "authorizationForScopes(emailScopes)" in cloud
+           and "authorizeScopes(emailScopes)" in cloud
+           and "accessToken: accessToken" in cloud
            and "signInWithIdToken" in cloud
            and "OAuthProvider.google" in cloud
            and 'android:scheme="io.supabase.flutter"' in android_manifest
