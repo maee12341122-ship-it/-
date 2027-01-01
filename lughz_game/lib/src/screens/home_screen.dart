@@ -40,9 +40,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     CloudService.progressRevisionNotifier.addListener(_refreshAfterSync);
     refresh();
-    unawaited(RemoteContentService.refreshUqiStages().then((added) {
-      if (added > 0 && mounted) refresh();
-    }));
   }
 
   void _refreshAfterSync() {
@@ -84,9 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openWorld(WorldInfo world) async {
     final added = await RemoteContentService.refreshUqiStages();
     if (added > 0) await refresh();
-    final unlocked = isWorldUnlocked(world.id, completed);
+    final currentWorld = worldById(world.id) ?? world;
+    final unlocked = isWorldUnlocked(currentWorld.id, completed);
     if (!unlocked) {
-      final prerequisite = prerequisiteWorldId(world.id);
+      final prerequisite = prerequisiteWorldId(currentWorld.id);
       final requiredWorld = prerequisite == null ? null : worldById(prerequisite);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -99,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => WorldDetailScreen(world: world)),
+      MaterialPageRoute(builder: (_) => WorldDetailScreen(world: currentWorld)),
     );
     await refresh();
   }
