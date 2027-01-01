@@ -3,6 +3,7 @@ import '../content.dart';
 import '../bonus_crossword_levels.dart';
 import '../models.dart';
 import 'cloud_service.dart';
+import 'uqi_game_service.dart';
 
 /// Loads published CMS content as an online overlay. The bundled catalogue is
 /// restored before every refresh and remains the offline fallback. Only rows
@@ -12,6 +13,7 @@ class RemoteContentService {
   static DateTime? _lastLoaded;
   static List<WorldInfo>? _worldsSnapshot;
   static List<PuzzleLevel>? _levelsSnapshot;
+  static DateTime? _lastUqiLoaded;
 
   /// Freezes the packaged (offline) catalogue.
   ///
@@ -321,4 +323,141 @@ class RemoteContentService {
     final parsed = int.tryParse('FF$raw', radix: 16);
     return parsed == null ? const Color(0xFF20D6C2) : Color(parsed);
   }
+  /// Adds only UQI stages that have passed the database publication gate.
+  /// The old bundled levels and their IDs are never rewritten.
+  static Future<int> refreshUqiStages({bool force = false}) async {
+    captureBundledCatalogue();
+    if (!force &&
+        _lastUqiLoaded != null &&
+        DateTime.now().difference(_lastUqiLoaded!) <
+            const Duration(minutes: 3)) {
+      return 0;
+    }
+    try {
+      final summaries = await UqiGameService.worlds()
+          .timeout(const Duration(seconds: 8));
+      final nextWorlds = List<WorldInfo>.of(worlds);
+      final nextLevels = levels.where((level) => !level.isUqi).toList();
+      var added = 0;
+
+      for (final summary in summaries) {
+        if (summary.publishedStages <= 0) continue;
+        final rows = await UqiGameService.stages(summary.worldNumber)
+            .timeout(const Duration(seconds: 8));
+        var addedInWorld = 0;
+        for (final stage in rows.where((item) => item.isPlayable)) {
+          final engine = stage.engine;
+          if (engine == null || engine.isEmpty) continue;
+          final type = _uqiPuzzleType(engine);
+          if (type == null) continue;
+          final id = 'uqi:${UqiGameService.gameCode}:${stage.stageNumber}';
+          if (nextLevels.any((level) => level.id == id)) continue;
+          nextLevels.add(PuzzleLevel(
+            id: id,
+            world: summary.worldNumber,
+            number: stage.stageInWorld,
+            type: type,
+            difficulty: stage.difficulty ?? stage.difficultyTier,
+            title: 'مرحلة ${stage.stageInWorld}',
+            clue: summary.titleAr,
+            emoji: type.icon,
+            letters: const [],
+            answer: '',
+            hint: '',
+            isRemote: true,
+            uqiGameCode: UqiGameService.gameCode,
+            uqiStageNumber: stage.stageNumber,
+          ));
+          added++;
+          addedInWorld++;
+        }
+
+        if (addedInWorld > 0 &&
+            !nextWorlds.any((world) => world.id == summary.worldNumber)) {
+          final palette = <Color>[
+            const Color(0xFF5CC9A7),
+            const Color(0xFF83B7A0),
+            const Color(0xFFFFBE69),
+            const Color(0xFF9E9BEE),
+            const Color(0xFFFF9186),
+            const Color(0xFF72B8E8),
+          ];
+          nextWorlds.add(WorldInfo(
+            id: summary.worldNumber,
+            name: summary.titleAr,
+            subtitle: summary.themeCode,
+            emoji: '🧠',
+            color: palette[(summary.worldNumber - 1) % palette.length],
+            levelCount: addedInWorld,
+            unlockAfter: summary.worldNumber > 1 ? summary.worldNumber - 1 : null,
+            isRemote: true,
+          ));
+        }
+      }
+
+      final previousUqiCount = levels.where((level) => level.isUqi).length;
+      final refreshedUqiCount = nextLevels.where((level) => level.isUqi).length;
+      if (added > 0 || previousUqiCount != refreshedUqiCount) {
+        for (var index = 0; index < nextWorlds.length; index++) {
+          final world = nextWorlds[index];
+          final count = nextLevels.where((level) => level.world == world.id).length;
+          nextWorlds[index] = WorldInfo(
+            id: world.id,
+            name: world.name,
+            subtitle: world.subtitle,
+            emoji: world.emoji,
+            color: world.color,
+            levelCount: count,
+            unlockAfter: world.unlockAfter,
+            countryCode: world.countryCode,
+            countryName: world.countryName,
+            themeColorHex: world.themeColorHex,
+            sortOrder: world.sortOrder,
+            isRemote: world.isRemote,
+          );
+        }
+        nextWorlds.sort((a, b) => a.id.compareTo(b.id));
+        nextLevels.sort((a, b) {
+          final byWorld = a.world.compareTo(b.world);
+          return byWorld != 0 ? byWorld : a.number.compareTo(b.number);
+        });
+        worlds
+          ..clear()
+          ..addAll(nextWorlds);
+        levels
+          ..clear()
+          ..addAll(nextLevels);
+      }
+      _lastUqiLoaded = DateTime.now();
+      return added;
+    } catch (error) {
+      // UQI is an optional online overlay; network/auth failure never removes
+      // the packaged catalogue or blocks offline play.
+      debugPrint('UQI stage catalogue unavailable: $error');
+      return 0;
+    }
+  }
+
+  static PuzzleType? _uqiPuzzleType(String engine) => switch (engine) {
+        'picture_word' || 'word' => PuzzleType.pictureWord,
+        'letter_grid' => PuzzleType.letterGrid,
+        'proverb' => PuzzleType.proverb,
+        'crossword' => PuzzleType.crossword,
+        'treasure' => PuzzleType.treasure,
+        'password' => PuzzleType.password,
+        'memory_match' || 'memory' => PuzzleType.memoryMatch,
+        'visual_pattern' || 'pattern' => PuzzleType.visualPattern,
+        'quick_choice' || 'choice' => PuzzleType.quickChoice,
+        'logic_riddle' || 'deduction' => PuzzleType.logicRiddle,
+        'maze_path' || 'maze' => PuzzleType.mazePath,
+        'odd_one_out' => PuzzleType.oddOneOut,
+        'picture_logic' || 'spatial' => PuzzleType.pictureLogic,
+        'connect_pairs' || 'matching' || 'ordering' => PuzzleType.connectPairs,
+        'common_link' => PuzzleType.commonLink,
+        'multi_select' => PuzzleType.multiSelect,
+        'sequence_order' || 'sequence' => PuzzleType.sequenceOrder,
+        'arithmetic' => PuzzleType.mathChallenge,
+        _ => null,
+      };
+
 }
