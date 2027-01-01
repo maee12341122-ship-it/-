@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud_service.dart';
+import 'level_rules.dart';
 
 /// Device-side attempt persistence for bundled/offline and guest play.
 /// Signed-in online attempts are enforced by Supabase migration 013 instead.
@@ -18,7 +19,7 @@ class LevelAttemptService {
   static String? _testingScope;
 
   static const int maxAttemptsBeforeCooldown = 2;
-  static const int cooldownSeconds = 30;
+  static const int cooldownSeconds = LevelRules.wrongAttemptCooldownSeconds;
   static const String _prefix = 'lughz_level_attempts_v1';
 
   String get _activeScope =>
