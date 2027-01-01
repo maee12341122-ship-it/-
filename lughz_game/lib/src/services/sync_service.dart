@@ -154,16 +154,26 @@ class SyncService {
           );
           synced++;
         }
-      } on PostgrestException {
+      } on PostgrestException catch (error, stack) {
         // Keep failed server validations in the queue, to retry after a safe
         // content/schema correction. Never discard a player's offline record.
-      } catch (_) {
+        debugPrint(
+          'LUGHZ SYNC ITEM RETAINED ($queueKey) '
+          '[${error.code ?? 'unknown'}]: ${error.message}',
+        );
+        debugPrintStack(stackTrace: stack);
+      } catch (error, stack) {
         // Network interruption: preserve local work and retry later.
+        debugPrint('LUGHZ SYNC RETRY DEFERRED ($queueKey): $error');
+        debugPrintStack(stackTrace: stack);
       }
     }
 
     if (CloudService.currentUser?.id != ownerId) return synced;
     await _syncAchievements(client, ownerId);
+    // Keep the wallet refresh independent: a failed achievements/progress/
+    // hints query must not prevent a server-confirmed coin balance from showing.
+    await _refreshWalletSnapshot(client, ownerId);
 
     try {
       if (CloudService.currentUser?.id != ownerId) return synced;
@@ -175,11 +185,6 @@ class SyncService {
       final stats = await client
           .from('player_stats')
           .select('xp,total_stars,competition_points')
-          .eq('player_id', userId)
-          .maybeSingle();
-      final wallet = await client
-          .from('wallets')
-          .select('coins')
           .eq('player_id', userId)
           .maybeSingle();
       final achievementRows = await client
@@ -213,7 +218,6 @@ class SyncService {
       await _progress.mergeCloudState(
         scope: ownerId,
         completedIds: ids,
-        cloudCoins: (wallet?['coins'] as num?)?.toInt(),
         cloudXp: (stats?['xp'] as num?)?.toInt(),
         cloudStars: cloudTotalStars,
         cloudLevelStars: levelStars,
@@ -232,8 +236,11 @@ class SyncService {
         nextHeartAt: DateTime.tryParse(hintWallet?['next_heart_at'] as String? ?? ''),
         scope: ownerId,
       );
-    } catch (_) {
-      // An upload may have succeeded even if the follow-up snapshot is offline.
+    } catch (error, stack) {
+      // The independent wallet read above has already had its own chance to
+      // refresh. Other snapshot failures remain retryable on the next sync.
+      debugPrint('PLAYER PROGRESS SNAPSHOT DEFERRED: $error');
+      debugPrintStack(stackTrace: stack);
     }
     if (CloudService.currentUser?.id == ownerId) {
       // Mirror the latest local draft after the cloud progress snapshot. A
@@ -242,6 +249,37 @@ class SyncService {
       CloudService.progressRevisionNotifier.value++;
     }
     return synced;
+  }
+
+  Future<void> _refreshWalletSnapshot(
+    SupabaseClient client,
+    String ownerId,
+  ) async {
+    if (CloudService.currentUser?.id != ownerId) return;
+    try {
+      final wallet = await client
+          .from('wallets')
+          .select('coins')
+          .eq('player_id', ownerId)
+          .maybeSingle();
+      if (CloudService.currentUser?.id != ownerId) return;
+      final coins = (wallet?['coins'] as num?)?.toInt();
+      if (coins == null) return;
+      await _progress.mergeCloudState(
+        scope: ownerId,
+        completedIds: const <String>[],
+        cloudCoins: coins,
+      );
+      CloudService.progressRevisionNotifier.value++;
+    } on PostgrestException catch (error, stack) {
+      debugPrint(
+        'WALLET SNAPSHOT DEFERRED (${error.code ?? 'unknown'}): ${error.message}',
+      );
+      debugPrintStack(stackTrace: stack);
+    } catch (error, stack) {
+      debugPrint('WALLET SNAPSHOT DEFERRED: $error');
+      debugPrintStack(stackTrace: stack);
+    }
   }
 
   Future<void> _syncHintEntitlements(SupabaseClient client, String ownerId) async {

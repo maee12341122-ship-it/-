@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - fix/lughz-auth-recovery-google-fallback-2027-01-01
+      - fix/lughz-google-wallet-sync-2027-01-02
 
 permissions:
   contents: read
@@ -79,7 +80,13 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$CM_KEYSTORE_PATH"
           test -s "$CM_KEYSTORE_PATH"
           keytool -list -keystore "$CM_KEYSTORE_PATH" -storepass "$CM_KEYSTORE_PASSWORD" -alias "$CM_KEY_ALIAS" >/dev/null
-          echo "Upload keystore and alias verified."
+          CERT_SHA1="$(keytool -list -v -keystore "$CM_KEYSTORE_PATH" -storepass "$CM_KEYSTORE_PASSWORD" -alias "$CM_KEY_ALIAS" | awk '/SHA1:/{print $NF; exit}')"
+          if [[ -z "$CERT_SHA1" ]]; then
+            echo "::error::Unable to read the Android release signing SHA-1 fingerprint."
+            exit 1
+          fi
+          echo "Android release signing SHA-1: $CERT_SHA1"
+          echo "Upload keystore and alias verified. Secret values were not printed."
 
       - name: Generate Android launcher icon resources
         working-directory: lughz_game

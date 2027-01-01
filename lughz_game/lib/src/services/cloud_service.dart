@@ -307,6 +307,10 @@ class CloudService {
       return 'تم إلغاء تسجيل الدخول باستخدام Google.';
     }
     if (error is FormatException) return error.message;
+    if (lower.contains('unacceptable audience') ||
+        lower.contains('invalid audience')) {
+      return 'رفض Supabase رمز Google لأن معرّف OAuth الموجود في رمز الهوية غير مضاف إلى قائمة Client IDs المسموح بها. افتح Authentication ثم Sign In / Providers ثم Google في Supabase، وضع Web OAuth Client ID نفسه المستخدم في GOOGLE_SERVER_CLIENT_ID أولاً، ثم أضف Android OAuth Client ID بعده مفصولاً بفاصلة. تأكد أن Client Secret يعود إلى Web Client ID نفسه، ثم أعد بناء التطبيق. التفاصيل: $message';
+    }
     if (lower.contains('invalid api key') ||
         lower.contains('invalid apikey') ||
         lower.contains('bad api key')) {

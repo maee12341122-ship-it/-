@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lughz/src/content.dart';
@@ -52,6 +54,21 @@ void main() {
     // explicit user action; account recovery is non-destructive.
     expect(await guest.completed(scope: 'guest_device'), contains(firstLevel.id));
     expect(await guest.pendingSync(scope: 'guest_device'), hasLength(1));
+  });
+
+  test('pending local draft writes flush before the app backgrounds', () async {
+    final sessions = LevelSessionService.instance;
+
+    unawaited(sessions.saveDraft('W01L09', {'selected': [1]}));
+    unawaited(sessions.saveDraft('W01L09', {
+      'selected': [1, 2],
+      'attempts': 2,
+    }));
+
+    expect(await sessions.flushPendingLocalWrites(), isTrue);
+    final draft = await sessions.loadDraft('W01L09');
+    expect(draft['selected'], [1, 2]);
+    expect(draft['attempts'], 2);
   });
 
   test('guest first-hint entitlement is restored without resetting account hearts', () async {

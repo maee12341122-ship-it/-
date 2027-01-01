@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'cloud_service.dart';
@@ -41,6 +42,26 @@ class LevelSessionService {
     }
   }
 
+  /// Waits for the most recent queued SharedPreferences write. UI handlers
+  /// intentionally submit drafts without awaiting each keystroke; lifecycle
+  /// transitions call this method to drain those writes before suspension.
+  Future<bool> flushPendingLocalWrites({
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    final pending = _writeTail;
+    try {
+      await pending.timeout(timeout);
+      return true;
+    } on TimeoutException {
+      debugPrint('LOCAL SESSION WRITE FLUSH TIMED OUT');
+      return false;
+    } catch (error, stack) {
+      debugPrint('LOCAL SESSION WRITE FLUSH FAILED: $error');
+      debugPrintStack(stackTrace: stack);
+      return false;
+    }
+  }
+
   Future<void> activate(String levelId) async {
     final id = levelId.trim();
     if (id.isEmpty) return;
@@ -67,13 +88,19 @@ class LevelSessionService {
     final timestamp = DateTime.now().toUtc().toIso8601String();
     final snapshot = <String, dynamic>{...draft, '_lughzUpdatedAt': timestamp};
     final encoded = jsonEncode(snapshot);
-    await _serializeWrite(() async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, encoded);
-      await prefs.setString(_activeKey(scope), levelId);
-      await prefs.setString(_activeUpdatedAtKey(scope), timestamp);
-      await prefs.setBool(_pendingCloudClearKey(scope), false);
-    });
+    try {
+      await _serializeWrite(() async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(key, encoded);
+        await prefs.setString(_activeKey(scope), levelId);
+        await prefs.setString(_activeUpdatedAtKey(scope), timestamp);
+        await prefs.setBool(_pendingCloudClearKey(scope), false);
+      });
+    } catch (error, stack) {
+      debugPrint('LOCAL DRAFT SAVE FAILED ($levelId): $error');
+      debugPrintStack(stackTrace: stack);
+      return;
+    }
     _scheduleCloudSync(levelId: levelId, draft: snapshot);
   }
 

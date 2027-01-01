@@ -67,6 +67,8 @@ try:
     build_guide = read("docs/BUILD_AND_PUBLISH_AR.md")
     gitignore = read(".gitignore")
     cloud = read("lib/src/services/cloud_service.dart")
+    cloud_tests = read("test/cloud_service_config_test.dart")
+    progress_tests = read("test/hint_progress_test.dart")
     android_manifest = read("android/app/src/main/AndroidManifest.xml")
     crossword_engine = read("lib/src/screens/crossword_grid_engine.dart")
     world_detail = read("lib/src/screens/world_detail_screen.dart")
@@ -136,6 +138,23 @@ try:
            and "legacyPrevious.every" in catalogue)
     record("only one Google sign-in implementation is declared",
            cloud.count("static Future<void> signInWithGoogle()") == 1)
+    record("Google audience errors explain the exact OAuth ID correction",
+           "unacceptable audience" in cloud.lower()
+           and "GOOGLE_SERVER_CLIENT_ID" in cloud
+           and "Web OAuth Client ID" in cloud
+           and "Android OAuth Client ID" in cloud
+           and "Unacceptable audience" in cloud_tests
+           and "Android OAuth Client ID" in cloud_tests)
+    record("wallet cache refresh is isolated from other cloud snapshot reads",
+           "await _refreshWalletSnapshot(client, ownerId)" in sync
+           and "Future<void> _refreshWalletSnapshot(" in sync
+           and "cloudCoins: coins" in sync
+           and "cloudCoins: (wallet?['coins'] as num?)" not in sync
+           and "WALLET SNAPSHOT DEFERRED" in sync)
+    record("server wallet snapshot behavior has a regression test",
+           "OFFLINE-COINS-1" in progress_tests
+           and "cloudCoins: 42" in progress_tests
+           and "server-confirmed" in progress_tests)
     record("local and remote stage headers show the new progression sequence",
            "levelSequenceNumber(level)" in puzzle_screen
            and "levelSequenceNumber(level)" in remote_puzzle_screen)
@@ -198,6 +217,10 @@ try:
     record("pending guest import retries after auth/network recovery", "syncGuestProgressImport" in progress and "import_guest_progress_secure" in progress and "SyncService().syncPending" in profile)
     record("profile auth flow restores guest progression and active session", all(name in profile for name in ["restoreGuestProgressToAccount", "mergeGuestSessionToAccount", "restoreCloudSession"]))
     record("cloud session restores only newer snapshots", "cloudUpdated.isBefore(localUpdated)" in sessions)
+    record("app lifecycle flushes pending local draft writes",
+           "flushPendingLocalWrites" in sessions
+           and "flushPendingLocalWrites" in read("lib/src/lughz_app.dart")
+           and "pending local draft writes flush before the app backgrounds" in read("test/account_recovery_merge_test.dart"))
     record("offline session clear cannot resurrect old cloud stage", "_pendingCloudClearKey" in sessions and "clear_player_game_session_secure" in sessions)
     record("session cloud writes are serialized", "_cloudWriteTail" in sessions)
     record("sync restores guest data before cloud snapshot", "mergeGuestProgressLocally" in sync and "restoreCloudSession" in sync)
