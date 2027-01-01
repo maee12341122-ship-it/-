@@ -16,6 +16,7 @@ import '../widgets/player_economy_bar.dart';
 import 'challenge_engine.dart';
 import 'crossword_grid_engine.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 import 'relation_engine.dart';
 
 class PuzzleScreen extends StatefulWidget {
@@ -267,9 +268,11 @@ class _PuzzleScreenState extends State<PuzzleScreen> {
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => next.isRemote
-            ? RemotePuzzleScreen(level: next)
-            : PuzzleScreen(level: next),
+        builder: (_) => next.isUqi
+            ? UqiPuzzleScreen(level: next)
+            : next.isRemote
+                ? RemotePuzzleScreen(level: next)
+                : PuzzleScreen(level: next),
       ),
     );
   }
