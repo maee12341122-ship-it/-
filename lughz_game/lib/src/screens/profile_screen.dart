@@ -34,6 +34,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _competitionPoints = 0;
   String _league = 'bronze';
   String? _recoveredUserId;
+  String? _recoveryUserId;
+  Future<void>? _recoveryInFlight;
 
   @override
   void initState() {
@@ -53,22 +55,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _recoveredUserId = null;
       return;
     }
-    if (_recoveredUserId == user.id) return;
-    _recoveredUserId = user.id;
     unawaited(_recoverProgressAfterSignIn());
   }
 
-  Future<void> _recoverProgressAfterSignIn() async {
+  /// Shares one recovery operation between the auth listener and the sign-in
+  /// button. Email OTP and Google can emit the same auth event while their
+  /// caller is still running; without this gate guest import and cloud restore
+  /// can be started twice for the same account.
+  Future<void> _recoverProgressAfterSignIn() {
+    final userId = CloudService.currentUser?.id;
+    if (userId == null) return Future<void>.value();
+    if (_recoveredUserId == userId) return Future<void>.value();
+
+    final inFlight = _recoveryInFlight;
+    if (inFlight != null && _recoveryUserId == userId) {
+      return inFlight;
+    }
+
+    final task = _performProgressRecovery(userId);
+    _recoveryUserId = userId;
+    _recoveryInFlight = task;
+    return task.whenComplete(() {
+      if (_recoveryUserId == userId &&
+          identical(_recoveryInFlight, task)) {
+        _recoveryUserId = null;
+        _recoveryInFlight = null;
+      }
+    });
+  }
+
+  Future<void> _performProgressRecovery(String userId) async {
     try {
+      if (CloudService.currentUser?.id != userId) return;
       final recovered = await _progress.restoreGuestProgressToAccount();
+      if (!mounted || CloudService.currentUser?.id != userId) return;
+
       await LevelSessionService.instance.mergeGuestSessionToAccount();
+      if (!mounted || CloudService.currentUser?.id != userId) return;
+
       await LevelSessionService.instance.restoreCloudSession();
+      if (!mounted || CloudService.currentUser?.id != userId) return;
+
       try {
         await SyncService().syncPending().timeout(const Duration(seconds: 12));
       } catch (_) {
         // The local recovery batch remains queued for the next connection.
       }
-      if (!mounted) return;
+      if (!mounted || CloudService.currentUser?.id != userId) return;
+
+      _recoveredUserId = userId;
       setState(() {
         _message = recovered > 0
             ? 'تم تسجيل الدخول ودمج $recovered مرحلة من تقدم الضيف.'
@@ -76,11 +111,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       await load();
     } catch (error, stack) {
-      debugPrint('GOOGLE ACCOUNT RECOVERY DEFERRED: $error');
+      debugPrint('ACCOUNT RECOVERY DEFERRED: $error');
       debugPrintStack(stackTrace: stack);
-      if (mounted) {
-        setState(() => _message =
-            'تم تسجيل الدخول، وسيكتمل دمج تقدمك عند توفر الاتصال.');
+      if (mounted && CloudService.currentUser?.id == userId) {
+        setState(() =>
+            _message = 'تم تسجيل الدخول، وسيكتمل دمج تقدمك عند توفر الاتصال.');
       }
     }
   }
@@ -97,9 +132,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     try {
       await CloudService.signInWithGoogle();
-      if (mounted) {
+      if (CloudService.currentUser != null) {
+        await _recoverProgressAfterSignIn();
+        if (!mounted) return;
+        setState(() {
+          _awaitingCode = false;
+          _otp.clear();
+          if (_message.isEmpty) _message = 'تم تسجيل الدخول عبر Google.';
+        });
+      } else if (mounted) {
         setState(() => _message =
-            'تم تسجيل الدخول عبر Google. جارٍ استرجاع تقدمك ومزامنته.');
+            'أكمل تسجيل الدخول في نافذة Google للعودة إلى اللعبة.');
       }
     } catch (error) {
       if (mounted) {
@@ -213,29 +256,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await CloudService.verifyEmailCode(_email.text, _otp.text);
       await CloudService.refreshAdminStatus();
 
-      // Merge this device's guest progress without deleting its backup, then
-      // recover the cloud session if it is newer than the local draft.
-      var recoveredStages = 0;
-      try {
-        recoveredStages = await _progress.restoreGuestProgressToAccount();
-        await LevelSessionService.instance.mergeGuestSessionToAccount();
-        await LevelSessionService.instance.restoreCloudSession();
-      } catch (error, stack) {
-        debugPrint('ACCOUNT RECOVERY DEFERRED: $error');
-        debugPrintStack(stackTrace: stack);
-      }
-      try {
-        await SyncService().syncPending().timeout(const Duration(seconds: 12));
-      } catch (_) {
-        // The local recovery batch remains queued and is retried on reconnect.
-      }
+      // The auth listener may begin recovery before verifyOTP returns. Both
+      // callers await the same per-account operation.
+      await _recoverProgressAfterSignIn();
       if (!mounted) return;
       setState(() {
         _awaitingCode = false;
         _otp.clear();
-        _message = recoveredStages > 0
-            ? 'أهلًا بك! دمجنا $recoveredStages مرحلة من هذا الجهاز. المراحل القابلة للتحقق ستُحفظ في حسابك، واحتفظنا بنسخة الجهاز الأصلية.'
-            : 'أهلًا بك! حسابك جاهز، وتمت مزامنة التقدم المتاح.';
+        if (_message.isEmpty) _message = 'تم التحقق من رمز البريد بنجاح.';
       });
       await load();
     } catch (error) {
@@ -402,7 +430,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onPressed: _busy ? null : _signInWithGoogle,
       icon: const Text('G',
           style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Color(0xFF4285F4))),
-      label: Text(_busy ? 'جارٍ فتح Google…' : 'المتابعة باستخدام Google'),
+      label: Text(
+        _busy
+            ? 'جارٍ فتح Google…'
+            : _awaitingCode
+                ? 'استخدم Google بدلاً من رمز البريد'
+                : 'المتابعة باستخدام Google',
+      ),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(50),
         foregroundColor: Colors.white,
@@ -438,6 +472,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_awaitingCode) ...[
       const SizedBox(height: 8),
       TextField(controller: _otp, keyboardType: TextInputType.number, maxLength: 8, decoration: const InputDecoration(labelText: 'رمز الدخول')),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        children: [
+          TextButton.icon(
+            onPressed: _busy ? null : _sendCode,
+            icon: const Icon(Icons.refresh_rounded, size: 17),
+            label: const Text('إعادة إرسال الرمز'),
+          ),
+          TextButton.icon(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _awaitingCode = false;
+                      _otp.clear();
+                      _message = 'اختر طريقة تسجيل الدخول أو غيّر البريد الإلكتروني.';
+                    }),
+            icon: const Icon(Icons.arrow_back_rounded, size: 17),
+            label: const Text('العودة لخيارات الدخول'),
+          ),
+        ],
+      ),
     ],
     const SizedBox(height: 8),
     FilledButton(onPressed: _busy ? null : _awaitingCode ? _verifyCode : _sendCode, child: Text(_busy ? 'جارٍ التنفيذ…' : _awaitingCode ? 'تأكيد الرمز' : _createAccount ? 'إنشاء الحساب وإرسال الرمز' : 'استرجاع الحساب وإرسال الرمز')),
