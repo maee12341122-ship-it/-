@@ -410,6 +410,21 @@ class ProgressService {
     return ids;
   }
 
+  /// Store completion for a server-verified UQI ticket without issuing
+  /// local XP/coin rewards or enqueueing the foreign stage ID to the LUGHZ
+  /// CMS result API. UQI owns answer verification; LUGHZ keeps its wallet.
+  Future<void> completeUqiStageLocally(String levelId) async {
+    if (!levelId.startsWith('uqi:')) {
+      throw ArgumentError.value(levelId, 'levelId', 'Expected a UQI stage ID');
+    }
+    final ownerId = _activeScope;
+    final p = await _preferences(scope: ownerId);
+    final done = (p.getStringList(_completedKey) ?? <String>[]).toSet();
+    if (done.add(levelId)) {
+      await p.setStringList(_completedKey, done.toList()..sort());
+    }
+  }
+
   Future<void> complete(
     String levelId, {
     int difficulty = 1,
