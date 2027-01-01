@@ -11,6 +11,7 @@ import '../theme.dart';
 import 'profile_screen.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 
 class MissionsScreen extends StatefulWidget {
   const MissionsScreen({super.key});
@@ -214,9 +215,11 @@ class _MissionsScreenState extends State<MissionsScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => level.isRemote
-            ? RemotePuzzleScreen(level: level)
-            : PuzzleScreen(level: level),
+        builder: (_) => level.isUqi
+            ? UqiPuzzleScreen(level: level)
+            : level.isRemote
+                ? RemotePuzzleScreen(level: level)
+                : PuzzleScreen(level: level),
       ),
     );
     await load();
