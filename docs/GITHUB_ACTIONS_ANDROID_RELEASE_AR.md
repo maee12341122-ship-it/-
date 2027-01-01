@@ -49,7 +49,7 @@ keytool -list -v -keystore upload-keystore.jks
 
 ## 5) الأيقونة الجديدة
 ارفع ملف الأيقونة المربّع المرفق إلى:
-`lughz_game/tool/branding/lughz_icon_blue_256.png`
+`lughz_game/tool/branding/lughz_icon_blue_512.png`
 
 بعدها ينشئ سكربت `tool/generate_android_launcher_icons.py` كل مقاسات Android launcher icon ويستبدل الأيقونة القديمة عند البناء.
 
