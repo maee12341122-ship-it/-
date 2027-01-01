@@ -5,6 +5,7 @@ import '../services/progress_service.dart';
 import '../theme.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 
 class WorldDetailScreen extends StatefulWidget {
   const WorldDetailScreen({super.key, required this.world});
@@ -241,9 +242,11 @@ class _WorldDetailScreenState extends State<WorldDetailScreen> {
                   accent: widget.world.color,
                   onTap: !unlocked ? null : () async {
                     await Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => level.isRemote
-                          ? RemotePuzzleScreen(level: level)
-                          : PuzzleScreen(level: level),
+                      builder: (_) => level.isUqi
+                          ? UqiPuzzleScreen(level: level)
+                          : level.isRemote
+                              ? RemotePuzzleScreen(level: level)
+                              : PuzzleScreen(level: level),
                     ));
                     await load();
                   },
