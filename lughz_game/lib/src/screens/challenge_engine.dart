@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../widgets/puzzle_symbol.dart';
 import 'puzzle_screen.dart';
 import 'remote_puzzle_screen.dart';
+import 'uqi_puzzle_screen.dart';
 
 class ChallengeEngine extends StatefulWidget {
   const ChallengeEngine({super.key, required this.level});
@@ -289,9 +290,11 @@ class _ChallengeEngineState extends State<ChallengeEngine> {
     await Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => next.isRemote
-            ? RemotePuzzleScreen(level: next)
-            : PuzzleScreen(level: next),
+        builder: (_) => next.isUqi
+            ? UqiPuzzleScreen(level: next)
+            : next.isRemote
+                ? RemotePuzzleScreen(level: next)
+                : PuzzleScreen(level: next),
       ),
     );
   }
