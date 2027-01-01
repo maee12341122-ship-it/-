@@ -46,7 +46,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       permitted = await CloudService.refreshAdminStatus();
     } else {
       CloudService.adminStatusMessage =
-          'سجّل الدخول من صفحة حسابي بالبريد الإلكتروني المعتمد للمشرف.';
+          'سجّل الدخول من صفحة حسابي بالبريد المعتمد للمشرف أو Google المرتبط بالبريد نفسه.';
     }
     if (!mounted) return;
     setState(() {
