@@ -6,6 +6,7 @@ import 'package:uqi_flutter/uqi_client.dart';
 import '../models.dart';
 import '../services/progress_service.dart';
 import '../services/uqi_game_service.dart';
+import '../services/uqi_interaction_input.dart';
 import '../theme.dart';
 
 /// Generic player for UQI-published stages. Answers are always validated by
@@ -32,6 +33,40 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
   int _selectedOption = 0;
   int _hintOrder = 0;
   String _hintText = '';
+  List<Map<String, dynamic>> _matchingLeftItems = const [];
+  List<Map<String, dynamic>> _matchingRightItems = const [];
+  Map<String, String> _matchingSelections = {};
+  List<Map<String, dynamic>> _sequenceItems = [];
+
+  String _interactionMode(UqiQuestion question) =>
+      (question.interactionMode ??
+              question.payload['interactionMode']?.toString() ??
+              '')
+          .trim()
+          .toLowerCase();
+
+  void _prepareInteractiveInput(UqiQuestion question) {
+    final mode = _interactionMode(question);
+    if (mode == 'matching') {
+      _matchingLeftItems =
+          UqiInteractionInput.parseItems(question.payload['leftItems']);
+      _matchingRightItems =
+          UqiInteractionInput.parseItems(question.payload['rightItems']);
+      _matchingSelections = {};
+      _sequenceItems = [];
+    } else if (mode == 'sequence' || mode == 'word_order') {
+      _sequenceItems =
+          UqiInteractionInput.parseItems(question.payload['items']);
+      _matchingLeftItems = [];
+      _matchingRightItems = [];
+      _matchingSelections = {};
+    } else {
+      _matchingLeftItems = [];
+      _matchingRightItems = [];
+      _matchingSelections = {};
+      _sequenceItems = [];
+    }
+  }
 
   UqiQuestion? get _question {
     final bundle = _bundle;
@@ -78,6 +113,7 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
       if (!mounted) return;
       setState(() {
         _bundle = bundle;
+        _prepareInteractiveInput(bundle.questions.first);
         _loading = false;
         _error = null;
       });
@@ -94,20 +130,43 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
   Future<void> _submit() async {
     final question = _question;
     if (question == null || _busy || _completed) return;
+    final mode = _interactionMode(question);
     final isChoice = question.type == 'multiple_choice';
     final isTrueFalse = question.type == 'true_false';
+    final isMatching = mode == 'matching';
+    final isSequence = mode == 'sequence' || mode == 'word_order';
     final typed = _answer.text.trim();
+
     if (isChoice && _selectedOption == 0) {
       setState(() => _feedback = 'اختر إجابة أولاً.');
       return;
     }
-    if (!isChoice && !isTrueFalse && typed.isEmpty) {
+
+    String? response = typed;
+    if (isMatching) {
+      response = UqiInteractionInput.matchingAnswer(
+        leftItems: _matchingLeftItems,
+        rightItems: _matchingRightItems,
+        selections: _matchingSelections,
+      );
+      if (response == null) {
+        setState(() => _feedback =
+            'أكمل كل المطابقات، واستخدم كل عنصر في الجهة اليمنى مرة واحدة.');
+        return;
+      }
+    } else if (isSequence) {
+      response = UqiInteractionInput.sequenceAnswer(_sequenceItems);
+      if (response == null) {
+        setState(() => _feedback = 'تعذر قراءة ترتيب العناصر. أعد تحميل المرحلة.');
+        return;
+      }
+    }
+
+    if (!isChoice && response.trim().isEmpty) {
       setState(() => _feedback = 'اكتب إجابتك أولاً.');
       return;
     }
-    final response = isTrueFalse
-        ? (typed.isNotEmpty ? typed : 'true')
-        : typed;
+
     setState(() {
       _busy = true;
       _feedback = '';
@@ -146,6 +205,7 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
           _hintText = '';
           _feedback = '';
           _answer.clear();
+          _prepareInteractiveInput(_question!);
         });
         _stopwatch
           ..reset()
@@ -167,7 +227,7 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
     }
   }
 
-  Future<void> _showNextHint() async {
+    Future<void> _showNextHint() async {
     final question = _question;
     if (question == null || _busy || _completed) return;
     final nextOrder = _hintOrder + 1;
@@ -367,6 +427,100 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
               ),
             );
           })
+        else if (mode == 'matching' && _matchingLeftItems.isNotEmpty &&
+            _matchingRightItems.isNotEmpty)
+          ..._matchingLeftItems.map((left) {
+            final leftId = left['id'].toString();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 14, 8),
+              decoration: BoxDecoration(
+                color: LughzTheme.panel,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      left['text'].toString(),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 5,
+                    child: DropdownButton<String>(
+                      value: _matchingSelections[leftId],
+                      isExpanded: true,
+                      hint: const Text('اختر المطابقة'),
+                      underline: const SizedBox.shrink(),
+                      items: _matchingRightItems
+                          .map((right) => DropdownMenuItem<String>(
+                                value: right['id'].toString(),
+                                child: Text(
+                                  right['text'].toString(),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ))
+                          .toList(),
+                      onChanged: _busy || _completed
+                          ? null
+                          : (value) {
+                              setState(() {
+                                if (value == null) {
+                                  _matchingSelections.remove(leftId);
+                                } else {
+                                  _matchingSelections[leftId] = value;
+                                }
+                              });
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          })
+        else if ((mode == 'sequence' || mode == 'word_order') &&
+            _sequenceItems.length >= 2)
+          ReorderableListView.builder(
+            key: ValueKey('uqi-sequence-${question.questionId}'),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _sequenceItems.length,
+            onReorder: _busy || _completed
+                ? (_, __) {}
+                : (oldIndex, newIndex) {
+                    setState(() {
+                      if (newIndex > oldIndex) newIndex--;
+                      final moved = _sequenceItems.removeAt(oldIndex);
+                      _sequenceItems.insert(newIndex, moved);
+                    });
+                  },
+            itemBuilder: (context, index) {
+              final item = _sequenceItems[index];
+              final itemId = item['id'].toString();
+              return Card(
+                key: ValueKey('uqi-sequence-item-$itemId'),
+                color: LughzTheme.panel,
+                child: ListTile(
+                  leading: const Icon(Icons.drag_handle_rounded),
+                  title: Text(
+                    item['text'].toString(),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  trailing: Text(
+                    '${index + 1}',
+                    style: const TextStyle(
+                      color: LughzTheme.mint,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              );
+            },
+          )
         else
           TextField(
             controller: _answer,
