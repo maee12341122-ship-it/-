@@ -169,7 +169,7 @@ jobs:
           assert prompt_counts["proverb"] >= 70, prompt_counts
           expansion_source = Path("tool/generate_catalogue_5000.py").read_text(encoding="utf-8")
           assert "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_source
-          assert "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_50)" in expansion_source
+          assert "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_63)" in expansion_source
           assert "if not path.exists()" in expansion_source
 
           assert "accepted_answer" not in world_sql
