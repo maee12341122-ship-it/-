@@ -133,9 +133,9 @@ try:
     record("029 never deletes player progress or changes stable IDs/level slots",
            "delete from" not in sql029.lower()
            and not re.search(r"(?im)^\s*set\s+(id|level_number)\s*=", sql029))
-    stage_ids_030 = re.findall(r"(?im)^\s*\('W\d{2}L\d{2,3}',\s*\d+,\s*\d+", sql030)
+    stage_ids_030 = re.findall(r"\('W\d{2}L\d{2,3}',\s*\d+,\s*\d+", sql030)
     world_seed_030 = sql030.split("insert into _lughz_5000_world_seed values", 1)[-1].split(";", 1)[0]
-    world_ids_030 = re.findall(r"(?m)^\s*\((2[1-9]|[34][0-9]|50),", world_seed_030)
+    world_ids_030 = re.findall(r"\((2[1-9]|[34][0-9]|50),", world_seed_030)
     record("030 adds exactly 3,900 stages and 30 new worlds in one transaction",
            transaction_ok(sql030)
            and len(stage_ids_030) == 3900
