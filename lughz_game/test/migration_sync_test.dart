@@ -77,7 +77,7 @@ void main() {
       expect(sql, isNot(contains('update public.wallet_ledger')));
       expect(sql.toLowerCase(), isNot(contains('delete from')));
     }
-    final allSql = migrations.join('\\n');
+    final allSql = migrations.join('\n');
     final ids = RegExp(r"\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+,")
         .allMatches(allSql)
         .map((match) => match.group(1)!)
