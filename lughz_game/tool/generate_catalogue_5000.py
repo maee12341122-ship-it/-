@@ -1112,7 +1112,7 @@ def main():
     prompt_diversity = {}
     for mode in ('quickChoice', 'pictureLogic', 'proverb'):
         prompt_diversity[mode] = len({
-            re.sub(r"^\\d{2}/\\d{2,3} — ", "", stage['clue']).strip()
+            re.sub(r"^\d{2}/\d{2,3} — ", "", stage['clue']).strip()
             for stage in stages if stage['type'] == mode
         })
     lines = [
