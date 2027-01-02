@@ -92,8 +92,8 @@ record('second hint remains controlled by rewarded-ad availability',
        'RewardedHintAds.canRequestAds' in engine)
 
 pubspec = (ROOT / 'pubspec.yaml').read_text(encoding='utf-8')
-record('package version is 2027.01.02+2027010201',
-       'version: 2027.01.02+2027010201' in pubspec)
+record('package version is 2027.01.02+2027010202',
+       'version: 2027.01.02+2027010202' in pubspec)
 
 progress = (ROOT / 'lib/src/services/progress_service.dart').read_text(encoding='utf-8')
 sessions = (ROOT / 'lib/src/services/level_session_service.dart').read_text(encoding='utf-8')
