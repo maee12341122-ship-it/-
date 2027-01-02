@@ -12,7 +12,13 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 DOCS = ROOT / "docs"
 DART_OUT = LIB / "generated_catalogue_5000_additions.dart"
 WORLD_OUT = LIB / "content_expansion_worlds.dart"
-SQL_OUT = MIGRATIONS / "030_expand_catalogue_to_5000.sql"
+SQL_WORLD_OUT = MIGRATIONS / "030_expand_catalogue_worlds_to_5000.sql"
+SQL_STAGE_OUTS = [
+    MIGRATIONS / f"{version:03d}_expand_catalogue_stages_to_5000_part_{part:02d}.sql"
+    for part, version in enumerate(range(31, 35), start=1)
+]
+STAGES_PER_MIGRATION = 1000
+MAX_MIGRATION_BYTES = 900_000
 INDEX_OUT = DOCS / "CATALOGUE_5000_ADDITIONS.csv"
 REPORT_OUT = DOCS / "CATALOGUE_5000_REPORT_AR.md"
 
@@ -502,45 +508,163 @@ def dart_worlds():
         "const expansionWorlds = <WorldInfo>[", "\n".join(entries), "];", ""
     ])
 
-def migration_sql(stages):
+def migration_world_sql():
     lines = [
-        "-- LUGHZ 030: additive expansion from 1,000 to 5,000 standard stages.",
-        "-- Existing IDs, stage numbers 1..55, player progress, wallets and ledger are untouched.",
-        "-- Worlds 1..20 gain side-route slots 56..100; worlds 21..50 gain stages 1..100.",
-        "-- Public payloads contain prompts only; accepted answers stay in private.level_answers.",
+        "-- LUGHZ 030: add the 30 new worlds required by the 5,000-stage catalogue.",
+        "-- Additive and idempotent. Does not update or delete any existing world.",
         "begin;", "",
-        "create temporary table _lughz_5000_world_seed (id integer primary key,title text not null,subtitle text not null,emoji text not null,theme_color text not null,unlock_after integer not null) on commit drop;",
+        "create temporary table _lughz_5000_world_seed (",
+        "  id integer primary key, title text not null, subtitle text not null,",
+        "  emoji text not null, theme_color text not null, unlock_after integer not null",
+        ") on commit drop;",
+        "",
         "insert into _lughz_5000_world_seed values",
     ]
-    world_rows = []
+    rows = []
     for wid, name, subtitle, emoji, color in WORLD_DATA_21_50:
-        world_rows.append("(" + ",".join([str(wid),sqlq(name),sqlq(subtitle),sqlq(emoji),sqlq(color),str(wid-1)]) + ")")
-    lines += [",\n".join(world_rows) + ";", "",
-        "create temporary table _lughz_5000_stage_seed (id text primary key,world_id integer not null,level_number integer not null,game_type text not null,difficulty smallint not null,title text not null,clue text not null,public_payload jsonb not null,reward_coins integer not null,hint_first text not null,hint_second text not null,sort_order integer not null,accepted_answer text not null,unique(world_id,level_number)) on commit drop;",
-        "insert into _lughz_5000_stage_seed values"]
+        rows.append("(" + ",".join([
+            str(wid), sqlq(name), sqlq(subtitle), sqlq(emoji), sqlq(color), str(wid - 1)
+        ]) + ")")
+    lines += [",\n".join(rows) + ";", "",
+        "do $$",
+        "begin",
+        "  if exists (",
+        "    select 1 from _lughz_5000_world_seed s",
+        "    join public.worlds w on w.id=s.id",
+        "    where w.title is distinct from s.title",
+        "  ) then",
+        "    raise exception 'LUGHZ 5000 stopped: one of world IDs 21..50 is already used by different content.';",
+        "  end if;",
+        "end $$;",
+        "",
+        "insert into public.worlds(",
+        "  id,title,subtitle,sort_order,is_published,emoji,theme_color,unlock_after,description,is_live_managed",
+        ")",
+        "select id,title,subtitle,id,true,emoji,theme_color,unlock_after,subtitle,false",
+        "from _lughz_5000_world_seed",
+        "on conflict(id) do nothing;",
+        "",
+        "do $$",
+        "declare v_count integer;",
+        "begin",
+        "  select count(*) into v_count",
+        "  from public.worlds w join _lughz_5000_world_seed s on s.id=w.id",
+        "  where w.is_published and w.title=s.title;",
+        "  if v_count <> 30 then",
+        "    raise exception 'LUGHZ 5000 world verification failed: expected 30 published worlds, found %',v_count;",
+        "  end if;",
+        "end $$;",
+        "",
+        "commit;",
+    ]
+    query = "\n".join(lines) + "\n"
+    if len(query.encode("utf-8")) >= MAX_MIGRATION_BYTES:
+        raise SystemExit("World migration exceeds the safe Supabase migration size limit.")
+    return query
+
+
+def migration_stage_sql(stages, part_number, total_parts):
+    if not stages:
+        raise SystemExit("A stage migration batch cannot be empty.")
+    lines = [
+        f"-- LUGHZ {30 + part_number:03d}: additive stage batch {part_number}/{total_parts}.",
+        "-- Accepted answers stay in private.level_answers; public_payload contains prompts only.",
+        "-- Additive and idempotent; player progress, wallets and ledger are untouched.",
+        "begin;",
+        "",
+        "create temporary table _lughz_5000_stage_seed (",
+        "  id text primary key, world_id integer not null, level_number integer not null,",
+        "  game_type text not null, difficulty smallint not null, title text not null,",
+        "  clue text not null, public_payload jsonb not null, reward_coins integer not null,",
+        "  hint_first text not null, hint_second text not null, sort_order integer not null,",
+        "  accepted_answer text not null, unique(world_id, level_number)",
+        ") on commit drop;",
+        "",
+        "insert into _lughz_5000_stage_seed values",
+    ]
     stage_rows = []
-    for s in stages:
-        vals = [sqlq(s['id']),str(s['world']),str(s['number']),sqlq(base.DB_TYPE[s['type']]),str(s['difficulty']),sqlq(s['title']),sqlq(s['clue']),jsonq(base.payload_for_sql(s)),str(5+s['difficulty']),sqlq(s['hint']),sqlq(s['second']),str(s['number']),sqlq(s['answer'])]
-        stage_rows.append("(" + ",".join(vals) + ")")
+    for stage in stages:
+        values = [
+            sqlq(stage["id"]), str(stage["world"]), str(stage["number"]),
+            sqlq(base.DB_TYPE[stage["type"]]), str(stage["difficulty"]),
+            sqlq(stage["title"]), sqlq(stage["clue"]),
+            jsonq(base.payload_for_sql(stage)),
+            str(5 + stage["difficulty"]), sqlq(stage["hint"]),
+            sqlq(stage["second"]), str(stage["number"]), sqlq(stage["answer"]),
+        ]
+        stage_rows.append("(" + ",".join(values) + ")")
     lines += [",\n".join(stage_rows) + ";", "",
-        "do $$","begin",
-        "  if exists(select 1 from _lughz_5000_world_seed s join public.worlds w on w.id=s.id where w.title is distinct from s.title) then raise exception 'LUGHZ 5000 stopped: a world ID 21..50 already contains a different title.'; end if;",
-        "  if exists(select 1 from _lughz_5000_stage_seed s join public.levels l on l.world_id=s.world_id and l.level_number=s.level_number where l.id is distinct from s.id) then raise exception 'LUGHZ 5000 stopped: a reserved world/level slot is occupied by a different ID.'; end if;",
-        "  if exists(select 1 from _lughz_5000_stage_seed s join public.levels l on l.id=s.id where l.world_id is distinct from s.world_id or l.level_number is distinct from s.level_number) then raise exception 'LUGHZ 5000 stopped: a generated ID already belongs to a different slot.'; end if;",
-        "end $$;","",
-        "insert into public.worlds(id,title,subtitle,sort_order,is_published,emoji,theme_color,unlock_after,description,is_live_managed)",
-        "select id,title,subtitle,id,true,emoji,theme_color,unlock_after,subtitle,false from _lughz_5000_world_seed on conflict(id) do nothing;","",
-        "insert into public.levels(id,world_id,level_number,game_type,difficulty,title,clue,public_payload,reward_coins,is_published,hint_first,hint_second,sort_order,is_live_managed)",
-        "select id,world_id,level_number,game_type,difficulty,title,clue,public_payload,reward_coins,true,hint_first,hint_second,sort_order,false from _lughz_5000_stage_seed on conflict(id) do nothing;","",
+        "do $$",
+        "begin",
+        "  if exists (",
+        "    select 1 from _lughz_5000_stage_seed s",
+        "    left join public.worlds w on w.id=s.world_id and w.is_published",
+        "    where w.id is null",
+        "  ) then",
+        "    raise exception 'LUGHZ 5000 stopped: a target world is missing or unpublished.';",
+        "  end if;",
+        "  if exists (",
+        "    select 1 from _lughz_5000_stage_seed s",
+        "    join public.levels l on l.world_id=s.world_id and l.level_number=s.level_number",
+        "    where l.id is distinct from s.id",
+        "  ) then",
+        "    raise exception 'LUGHZ 5000 stopped: a reserved world/level slot is occupied by a different ID.';",
+        "  end if;",
+        "  if exists (",
+        "    select 1 from _lughz_5000_stage_seed s",
+        "    join public.levels l on l.id=s.id",
+        "    where l.world_id is distinct from s.world_id",
+        "       or l.level_number is distinct from s.level_number",
+        "  ) then",
+        "    raise exception 'LUGHZ 5000 stopped: a generated stage ID already belongs to a different slot.';",
+        "  end if;",
+        "end $$;",
+        "",
+        "insert into public.levels(",
+        "  id,world_id,level_number,game_type,difficulty,title,clue,public_payload,",
+        "  reward_coins,is_published,hint_first,hint_second,sort_order,is_live_managed",
+        ")",
+        "select id,world_id,level_number,game_type,difficulty,title,clue,public_payload,",
+        "       reward_coins,true,hint_first,hint_second,sort_order,false",
+        "from _lughz_5000_stage_seed",
+        "on conflict(id) do nothing;",
+        "",
         "insert into private.level_answers(level_id,accepted_answers)",
-        "select s.id,array[s.accepted_answer]::text[] from _lughz_5000_stage_seed s join public.levels l on l.id=s.id and l.is_live_managed=false on conflict(level_id) do nothing;","",
-        "do $$","declare v_count integer; v_unanswered integer; v_bad_slots integer;","begin",
-        "  select count(*) into v_count from public.levels l join _lughz_5000_stage_seed s on s.id=l.id where l.is_published and l.world_id=s.world_id and l.level_number=s.level_number;",
-        "  select count(*) into v_unanswered from _lughz_5000_stage_seed s left join private.level_answers a on a.level_id=s.id where a.level_id is null;",
-        "  select count(*) into v_bad_slots from _lughz_5000_stage_seed s left join public.levels l on l.id=s.id and l.world_id=s.world_id and l.level_number=s.level_number where l.id is null;",
-        "  if v_count <> 3900 or v_unanswered <> 0 or v_bad_slots <> 0 then raise exception 'LUGHZ 5000 verification failed: stages %, missing private answers %, invalid slots %',v_count,v_unanswered,v_bad_slots; end if;",
-        "end $$;","","commit;"]
-    return "\n".join(lines) + "\n"
+        "select s.id,array[s.accepted_answer]::text[]",
+        "from _lughz_5000_stage_seed s",
+        "join public.levels l on l.id=s.id",
+        "  and l.world_id=s.world_id and l.level_number=s.level_number",
+        "on conflict(level_id) do nothing;",
+        "",
+        "do $$",
+        "declare v_count integer; v_unanswered integer; v_bad_slots integer;",
+        "begin",
+        "  select count(*) into v_count",
+        "  from public.levels l join _lughz_5000_stage_seed s",
+        "    on s.id=l.id and s.world_id=l.world_id and s.level_number=l.level_number",
+        "  where l.is_published;",
+        "  select count(*) into v_unanswered",
+        "  from _lughz_5000_stage_seed s",
+        "  left join private.level_answers a on a.level_id=s.id",
+        "  where a.level_id is null;",
+        "  select count(*) into v_bad_slots",
+        "  from _lughz_5000_stage_seed s",
+        "  left join public.levels l on l.id=s.id",
+        "    and l.world_id=s.world_id and l.level_number=s.level_number",
+        "  where l.id is null;",
+        f"  if v_count <> {len(stages)} or v_unanswered <> 0 or v_bad_slots <> 0 then",
+        "    raise exception 'LUGHZ 5000 batch verification failed: rows %, missing private answers %, invalid slots %',v_count,v_unanswered,v_bad_slots;",
+        "  end if;",
+        "end $$;",
+        "",
+        "commit;",
+    ]
+    query = "\n".join(lines) + "\n"
+    if len(query.encode("utf-8")) >= MAX_MIGRATION_BYTES:
+        raise SystemExit(
+            f"Stage migration batch {part_number} exceeds the safe Supabase migration size limit."
+        )
+    return query
 
 def main():
     stages = generate_stages()
@@ -550,7 +674,20 @@ def main():
         "import 'models.dart';\n\nfinal generatedCatalogue5000Additions = <PuzzleLevel>[\n"
         + "\n".join(base.dart_level(s) for s in stages) + "\n];\n", encoding='utf-8')
     WORLD_OUT.write_text(dart_worlds(), encoding='utf-8')
-    SQL_OUT.write_text(migration_sql(stages), encoding='utf-8')
+    SQL_WORLD_OUT.write_text(migration_world_sql(), encoding='utf-8')
+    stage_batches = [
+        stages[index:index + STAGES_PER_MIGRATION]
+        for index in range(0, len(stages), STAGES_PER_MIGRATION)
+    ]
+    if len(stage_batches) != len(SQL_STAGE_OUTS):
+        raise SystemExit(
+            f"Expected {len(SQL_STAGE_OUTS)} bounded stage migrations, got {len(stage_batches)}"
+        )
+    for index, (path, batch) in enumerate(zip(SQL_STAGE_OUTS, stage_batches), start=1):
+        path.write_text(
+            migration_stage_sql(batch, index, len(stage_batches)),
+            encoding='utf-8'
+        )
     DOCS.mkdir(parents=True, exist_ok=True)
     with INDEX_OUT.open('w', encoding='utf-8-sig', newline='') as stream:
         writer = csv.writer(stream)
@@ -575,7 +712,8 @@ def main():
     lines += ["","## توزيع الصعوبة","","| الصعوبة | العدد |","|---:|---:|"]
     for difficulty,count in sorted(difficulty_counts.items()):
         lines.append(f"| {difficulty} | {count} |")
-    lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL100 (45 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_to_5000.sql: إضافة العوالم والمراحل والإجابات الخاصة.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","ملف الترحيل يضيف 3,900 سجل فقط ولا يعدّل السجلات القديمة. يجب تطبيقه بعد أخذ نسخة احتياطية ومراجعة تعارضات CMS؛ يوقف الترحيل التنفيذ إذا كانت إحدى الخانات محجوزة لمعرف مختلف."]
+    lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL100 (45 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_worlds_to_5000.sql: إضافة العوالم الـ30 الجديدة.",
+        "- 031–034_expand_catalogue_stages_to_5000_part_*.sql: إضافة المراحل على أربع دفعات مستقلة صغيرة، مع حفظ مفاتيح الإجابات في private.level_answers.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","تتكون التوسعة من خمسة ترحيلات صغيرة بالترتيب 030 ثم 031–034 لتبقى كل دفعة دون حد Supabase. كل دفعة معاملة مستقلة قابلة لإعادة التشغيل، وتتحقق من عدم وجود تعارض في خانات المراحل. لا تعدّل الترحيلات السجلات القديمة أو تقدم اللاعبين أو المحافظ أو سجل العملات."]
     REPORT_OUT.write_text("\n".join(lines) + "\n", encoding='utf-8')
     print(f"Generated {len(stages)} additive stages; packaged catalogue target including 100 optional crosswords = 5,000.")
     print("Mode counts:", dict(mode_counts))
