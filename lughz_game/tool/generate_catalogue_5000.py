@@ -631,13 +631,22 @@ ORIGINAL_MAKE_CHOICE = base.make_choice
 ORIGINAL_MAKE_RELATION = base.make_relation
 ORIGINAL_MAKE_WORD = base.make_word
 
+def catalogue_stage_slot(world, number):
+    if world <= 20:
+        return (world - 1) * 45 + (number - 56)
+    return 900 + (world - 21) * 100 + (number - 1)
+
+
+def catalogue_stage_rank(world, number):
+    return catalogue_stage_slot(world, number) // len(base.ACTIVE_TYPE_ORDER)
+
+
 def make_word_5000(world, number, typ, seed):
     if typ != 'proverb':
         bank = [row for row in base.WORD_BANK if ' ' not in row[0]]
         if len(bank) < 230:
             raise RuntimeError(f"Single-word bank must contain at least 230 unique entries; found {len(bank)}")
-        slot = ((world - 1) * 45 + (number - 56)) if world <= 20 else (900 + (world - 21) * 100 + (number - 1))
-        rank = slot // len(base.ACTIVE_TYPE_ORDER)
+        rank = catalogue_stage_rank(world, number)
         target_index = rank % len(bank)
         current_index = (world * 17 + number * 7 + seed) % len(bank)
         adjusted_seed = seed + ((target_index - current_index) % len(bank))
@@ -712,7 +721,7 @@ def make_choice_5000(world, number, typ, seed):
                     letters=[],answer=answer,hint=hint,second=second,
                     options=options,correct=correct,payload={'emoji':'🕵️','options':options})
     if typ == 'oddOneOut':
-        items,answer,reason=base.ODD_SETS[(world * 37 + number * 11) % len(base.ODD_SETS)]
+        items,answer,reason=base.ODD_SETS[catalogue_stage_rank(world, number) % len(base.ODD_SETS)]
         options=base.stable_shuffle(items,seed)
         correct=options.index(answer)
         clue='اكتشف العنصر الذي لا ينتمي إلى بقية المجموعة: ' + '، '.join(items) + '.'
@@ -721,7 +730,7 @@ def make_choice_5000(world, number, typ, seed):
                     second='قارن العناصر الأربعة وفق الفئة أو الخاصية المشتركة، ثم تأكد أن الاستثناء لا يشاركها.',
                     options=options,correct=correct,payload={'emoji':'👀','options':options})
     if typ == 'commonLink':
-        items,answer,reason=base.LINK_GROUPS[(world * 37 + number * 11) % len(base.LINK_GROUPS)]
+        items,answer,reason=base.LINK_GROUPS[catalogue_stage_rank(world, number) % len(base.LINK_GROUPS)]
         distractors=['أدوات مطبخ','مدن ساحلية','أنواع طيور','أشكال موسيقية']
         if answer in distractors:distractors.remove(answer)
         options,correct=base.options_for(answer,distractors,seed)
@@ -752,7 +761,7 @@ def make_choice_5000(world, number, typ, seed):
     return ORIGINAL_MAKE_CHOICE(world, number, typ, seed)
 
 def make_relation_5000(world, number, typ, seed):
-    index = (world * 37 + number * 11) % 1000000
+    index = catalogue_stage_rank(world, number)
     if typ == 'connectPairs':
         pairset=base.PAIR_GROUPS[index % len(base.PAIR_GROUPS)]
         pairs=[{'left':left,'right':right} for left,right in pairset]
