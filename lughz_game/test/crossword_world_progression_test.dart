@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/bonus_crossword_levels.dart';
 import 'package:lughz/src/content.dart';
+import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/remote_content_service.dart';
 
 void main() {
