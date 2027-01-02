@@ -162,7 +162,7 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
       }
     }
 
-    if (!isChoice && response.trim().isEmpty) {
+    if (!isChoice && (response == null || response.trim().isEmpty)) {
       setState(() => _feedback = 'اكتب إجابتك أولاً.');
       return;
     }
@@ -326,6 +326,7 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
       );
 
   Widget _questionPanel(UqiQuestion question) {
+    final mode = _interactionMode(question);
     final isChoice = question.type == 'multiple_choice';
     final isTrueFalse = question.type == 'true_false';
     final payloadInstruction = question.payload['instructionAr'] ??
