@@ -698,6 +698,24 @@ def generate_stages():
     type_counts = Counter(s['type'] for s in stages)
     if max(type_counts.values()) - min(type_counts.values()) > 1:
         raise SystemExit(f"Unbalanced global mode counts: {dict(type_counts)}")
+    # Measure actual player-facing prompts after stripping only the stage prefix.
+    prompt_sets = defaultdict(set)
+    for stage in stages:
+        prompt = re.sub(r"^\\d{2}/\\d{2,3} — ", "", stage["clue"]).strip()
+        prompt_sets[stage["type"]].add(prompt)
+    diversity_minimums = {
+        "quickChoice": 75,
+        "pictureLogic": 70,
+        "proverb": 70,
+    }
+    for mode, minimum in diversity_minimums.items():
+        actual = len(prompt_sets[mode])
+        if actual < minimum:
+            raise SystemExit(
+                f"Question bank diversity failed for {mode}: {actual} unique prompts; expected at least {minimum}."
+            )
+    if len(QUICK_CASES) < 75 or len(PICTURE_CASES) < 70:
+        raise SystemExit("Expanded quick/picture reasoning banks were not loaded.")
     for s in stages:
         if s['type'] not in active:
             raise SystemExit(f"Retired/unknown mode in {s['id']}: {s['type']}")
