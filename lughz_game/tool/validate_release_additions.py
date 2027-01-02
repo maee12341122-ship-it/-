@@ -192,7 +192,7 @@ try:
            and all("public_payload ?|" in batch for batch in sql035_038))
     record("5000-stage generator enforces meaningful question-bank diversity",
            "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_script
-           and "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_50)" in expansion_script
+           and "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_63)" in expansion_script
            and '"quickChoice": 75' in expansion_script
            and '"pictureLogic": 70' in expansion_script
            and '"proverb": 70' in expansion_script)
