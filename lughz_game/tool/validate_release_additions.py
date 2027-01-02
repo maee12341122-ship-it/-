@@ -210,7 +210,7 @@ try:
            and '"sequenceOrder": 75' in expansion_script
            and "len(memory_decks) < 200" in expansion_script
            and "len(maze_layouts) < 200" in expansion_script
-           and "len(pair_configurations) < 180" in expansion_script
+           and "len(pair_configurations) < 55" in expansion_script
            and "catalogue_stage_rank(world, number)" in expansion_script)
     dart_stage_ids = re.findall(r"""(?m)^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", expansion_dart)
     record("local offline bundle contains 3,900 unique generated stage IDs",
