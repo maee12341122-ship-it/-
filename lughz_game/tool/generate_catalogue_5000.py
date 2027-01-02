@@ -493,30 +493,53 @@ QUICK_CONTEXTS_50 = [
 ]
 
 def build_extra_quick_cases_50():
+    """Build 50 non-arithmetic reading, classification and reasoning cases."""
     cases = []
+    directions = ['الشمال', 'الجنوب', 'الشرق', 'الغرب']
+    statuses = ['مكتمل', 'مؤجل', 'قيد المراجعة', 'جاهز للإرسال', 'يحتاج إلى تبريد',
+                'قابل للكسر', 'مخصص للعرض', 'تم الفحص', 'ممنوع اللمس', 'معار']
+    people = ['ليان', 'سامي', 'مها', 'فهد', 'ريم', 'عمر']
+    places = ['الرف العلوي', 'الرف السفلي', 'الصندوق الأزرق', 'الصندوق الأخضر']
     for index, (place, item, emoji) in enumerate(QUICK_CONTEXTS_50):
-        first = 3 + (index * 7) % 19
-        second = 2 + (index * 5) % 11
-        total = first + second
-        cases.append((
-            f"في {place} توجد {first} وحدة من {item}، ثم أضيفت {second} وحدات. كم أصبح العدد؟",
-            str(total),
-            [str(total + 2), str(total - 1), str(total + 4)],
-            "اجمع العدد الموجود مع العدد الذي أضيف.",
-            f"كان العدد {first} ثم أضيف {second}؛ المجموع يساوي {total}.",
-            emoji
-        ))
-        first = 24 + (index * 9) % 31
-        second = 3 + (index * 7) % 17
-        remaining = first - second
-        cases.append((
-            f"في {place} كان هناك {first} وحدة من {item}، واستُخدم منها {second}. كم بقي؟",
-            str(remaining),
-            [str(remaining + 2), str(remaining - 1), str(first)],
-            "اطرح العدد المستخدم من العدد الأصلي.",
-            f"نطرح {second} من {first} فيتبقى {remaining}.",
-            emoji
-        ))
+        for variant in range(2):
+            family = (index + variant * 2) % 5
+            if family == 0:
+                direction = directions[(index + variant) % len(directions)]
+                answer = direction
+                distractors = [value for value in directions if value != direction]
+                clue = f"في {place} تشير لافتة بجوار {item} إلى جهة {direction}. ما الجهة المكتوبة على اللافتة؟"
+                hint = "اعتمد على الجهة المذكورة في نص اللافتة."
+                second = f"اللافتة تذكر جهة {direction} صراحةً؛ لا تستنتج جهة أخرى."
+            elif family == 1:
+                status = statuses[(index * 3 + variant) % len(statuses)]
+                answer = status
+                distractors = [value for value in statuses if value != status][:3]
+                clue = f"في {place} تحمل بطاقة {item} عبارة «{status}». ما الحالة المسجلة على البطاقة؟"
+                hint = "اقرأ وصف البطاقة كما هو، ولا تفترض سبب الحالة."
+                second = f"الوصف الظاهر على البطاقة هو «{status}»."
+            elif family == 2:
+                a, b, c = base.stable_shuffle(people, index * 17 + variant * 31)[:3]
+                answer = b
+                distractors = [value for value in people if value != b][:3]
+                clue = f"في {place} وصل {a} قبل {b}، ووصل {b} قبل {c}. من وصل في المنتصف؟"
+                hint = "حوّل عبارتي الوصول إلى ترتيب من الأول إلى الأخير."
+                second = f"الترتيب هو {a} ثم {b} ثم {c}؛ لذلك يقع {b} في الوسط."
+            elif family == 3:
+                answer = f"وجود {item} في المكان المخصص له"
+                distractors = ["أن المكان أُغلق طوال اليوم", "أن جميع العناصر مفقودة", "أن شخصاً غادر المبنى"]
+                clue = f"في {place} تظهر {item} داخل المساحة المحددة لها على المخطط. ما الملاحظة المباشرة؟"
+                hint = "اختر ما يظهر في المخطط، لا ما تتخيله عن سبب وجوده."
+                second = f"المشهد يثبت وجود {item} في موضعه المحدد فقط."
+            else:
+                destination = places[(index + variant) % len(places)]
+                answer = destination
+                distractors = [value for value in places if value != destination]
+                clue = f"تنص تعليمات {place} على وضع {item} في «{destination}». أين يجب وضعه؟"
+                hint = "اتبع الموقع الذي تحدده التعليمات حرفياً."
+                second = f"التعليمات تحدد {destination} مكاناً لهذا العنصر."
+            cases.append((
+                clue, answer, distractors, hint, second, emoji
+            ))
     return cases
 
 EXTRA_PICTURE_CASES_50 = [
