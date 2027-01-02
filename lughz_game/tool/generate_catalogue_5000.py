@@ -613,7 +613,15 @@ ORIGINAL_MAKE_WORD = base.make_word
 
 def make_word_5000(world, number, typ, seed):
     if typ != 'proverb':
-        return ORIGINAL_MAKE_WORD(world, number, typ, seed)
+        bank = [row for row in base.WORD_BANK if ' ' not in row[0]]
+        if len(bank) < 230:
+            raise RuntimeError(f"Single-word bank must contain at least 230 unique entries; found {len(bank)}")
+        slot = ((world - 1) * 45 + (number - 56)) if world <= 20 else (900 + (world - 21) * 100 + (number - 1))
+        rank = slot // len(base.ACTIVE_TYPE_ORDER)
+        target_index = rank % len(bank)
+        current_index = (world * 17 + number * 7 + seed) % len(bank)
+        adjusted_seed = seed + ((target_index - current_index) % len(bank))
+        return ORIGINAL_MAKE_WORD(world, number, typ, adjusted_seed)
     bank = [row for row in base.PROVERBS if ' ' not in row[1]]
     phrase, answer, _ = bank[(world * 37 + number * 11) % len(bank)]
     letters = list(answer)
@@ -705,14 +713,14 @@ def make_choice_5000(world, number, typ, seed):
                     groupItems=items)
     if typ == 'visualPattern':
         symbols = base.SYMBOLS
-        rng_seed = seed + world * 313 + number * 19
-        length = 2 + (rng_seed % 4)
-        start = (world * 29 + number * 17 + rng_seed // 13) % max(1, len(symbols) - length + 1)
-        cycle = symbols[start:start + length]
-        count = 7 + (rng_seed % 4)
+        rng_seed = seed * 31 + world * 1009 + number * 9176
+        shuffled_symbols = base.stable_shuffle(symbols, rng_seed)
+        length = 2 + ((world * 7 + number * 3) % 4)
+        cycle = shuffled_symbols[:length]
+        count = 8 + ((world * 11 + number * 5) % 5)
         sequence = [cycle[i % length] for i in range(count)]
         answer = cycle[count % length]
-        distractors = [symbol for symbol in symbols if symbol not in cycle and symbol != answer][:3]
+        distractors = [symbol for symbol in shuffled_symbols[length:] if symbol != answer][:3]
         options, correct = base.options_for(answer, distractors, rng_seed)
         clue = 'ما الرمز التالي في النمط؟ ' + '  '.join(sequence) + '  ؟'
         return dict(type=typ, title='إيقاع بصري', clue=clue, emoji='🔷',
@@ -1020,9 +1028,20 @@ def generate_stages():
         prompt = re.sub(r"^\d{2}/\d{2,3} — ", "", stage["clue"]).strip()
         prompt_sets[stage["type"]].add(prompt)
     diversity_minimums = {
-        "quickChoice": 75,
-        "pictureLogic": 70,
+        "pictureWord": 190,
+        "letterGrid": 190,
+        "crossword": 190,
+        "treasure": 190,
+        "password": 190,
         "proverb": 70,
+        "visualPattern": 180,
+        "quickChoice": 75,
+        "logicRiddle": 180,
+        "oddOneOut": 75,
+        "pictureLogic": 70,
+        "commonLink": 75,
+        "multiSelect": 75,
+        "sequenceOrder": 75,
     }
     for mode, minimum in diversity_minimums.items():
         actual = len(prompt_sets[mode])
@@ -1032,6 +1051,8 @@ def generate_stages():
             )
     if len(QUICK_CASES) < 75 or len(PICTURE_CASES) < 70:
         raise SystemExit("Expanded quick/picture reasoning banks were not loaded.")
+    if len(base.ODD_SETS) < 75 or len(base.LINK_GROUPS) < 75 or len(MULTI_SELECT_SETS) < 75 or len(base.ORDER_SETS) < 75:
+        raise SystemExit("One or more classification/relation banks did not reach 75 distinct entries.")
     for s in stages:
         if s['type'] not in active:
             raise SystemExit(f"Retired/unknown mode in {s['id']}: {s['type']}")
