@@ -403,7 +403,7 @@ def generate_stages():
     if len(active) != 17:
         raise SystemExit(f"Expected 17 active puzzle modes, found {len(active)}")
     for world in range(1, 21):
-        for ordinal in range(1, 51):
+        for ordinal in range(1, 46):
             number = 55 + ordinal
             typ = active[slot % len(active)]
             stage = base.make_stage(world, number, typ)
