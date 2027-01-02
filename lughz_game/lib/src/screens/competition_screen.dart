@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/cloud_service.dart';
 import '../theme.dart';
 import '../services/sync_service.dart';
@@ -456,6 +457,22 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
     }
   }
 
+  Future<void> _shareCompetitionStanding({
+    required String league,
+    required int points,
+    required Object? rank,
+  }) async {
+    final position = rank == null ? 'لم يُسجل بعد' : '#$rank';
+    final invite = 'أنا في $league في ساحة التنافس بلعبة عالم العبقري!\n'
+        'نقاطي: $points • مركزي: $position\n'
+        'افتح اللعبة وادخل ساحة التنافس، وأرسل لي تحدياً.';
+    await Clipboard.setData(ClipboardData(text: invite));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم نسخ بطاقة إنجازك لمشاركتها.')),
+    );
+  }
+
   Future<void> _claimSeasonReward(String seasonId) async {
     final client = CloudService.client;
     if (client == null || seasonClaiming.contains(seasonId) ||
@@ -540,6 +557,19 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
             const Text('تُحتسب نقاط الموسم من نتائج المباريات التنافسية، وسيظهر الترتيب بعد إقفال الموسم من الإدارة.'),
           if (finalized && seasonLoading.contains(id))
             const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()),
+          if (finalized && mine != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => _shareCompetitionStanding(
+                  league: 'نتيجة الموسم ${season['code']}',
+                  points: (mine['season_points'] as num?)?.toInt() ?? 0,
+                  rank: mine['final_rank'],
+                ),
+                icon: const Icon(Icons.share_rounded, size: 17),
+                label: const Text('مشاركة نتيجة الموسم'),
+              ),
+            ),
           if (finalized && !seasonLoading.contains(id) && rows.isEmpty && mine == null)
             const Text('لا توجد نتائج منشورة لهذا الموسم بعد.'),
           ...visibleRows.map((row) {
@@ -642,7 +672,18 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [const Icon(Icons.military_tech, color: LughzTheme.gold, size: 28), const SizedBox(width: 8), Text('الدوري ${_leagueName(standing?['league']?.toString())}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)), const Spacer(), Text(standing == null ? '—' : '#${standing['competition_rank']}', style: const TextStyle(fontSize: 17, color: LughzTheme.mint, fontWeight: FontWeight.w900))]),
               const SizedBox(height: 7),
-              Text('$points نقطة تنافس', style: const TextStyle(color: LughzTheme.muted)),
+              Row(children: [
+                Expanded(child: Text('$points نقطة تنافس', style: const TextStyle(color: LughzTheme.muted))),
+                TextButton.icon(
+                  onPressed: () => _shareCompetitionStanding(
+                    league: _leagueName(standing?['league']?.toString()),
+                    points: points,
+                    rank: standing?['competition_rank'],
+                  ),
+                  icon: const Icon(Icons.share_rounded, size: 17),
+                  label: const Text('مشاركة'),
+                ),
+              ]),
               if (next > points) ...[
                 const SizedBox(height: 10),
                 LinearProgressIndicator(value: points / next, minHeight: 7, backgroundColor: Colors.white10, color: LughzTheme.mint),
