@@ -158,24 +158,49 @@ jobs:
               assert "update public.wallets" not in batch.lower(), path.name
               assert "update public.wallet_ledger" not in batch.lower(), path.name
 
+          prompt_minimums = {
+              "pictureWord": 190, "letterGrid": 190, "crossword": 190,
+              "treasure": 190, "password": 190, "proverb": 70,
+              "visualPattern": 180, "quickChoice": 75, "logicRiddle": 180,
+              "oddOneOut": 75, "pictureLogic": 70, "connectPairs": 180,
+              "commonLink": 75, "multiSelect": 75, "sequenceOrder": 75,
+          }
           prompt_counts = {}
-          for mode in ("quickChoice", "pictureLogic", "proverb"):
+          for mode, minimum in prompt_minimums.items():
               prompt_counts[mode] = len({
                   re.sub(r"^\d{2}/\d{2,3} — ", "", stage["clue"]).strip()
                   for stage in stages if stage["type"] == mode
               })
-          assert prompt_counts["quickChoice"] >= 75, prompt_counts
-          assert prompt_counts["pictureLogic"] >= 70, prompt_counts
-          assert prompt_counts["proverb"] >= 70, prompt_counts
+              assert prompt_counts[mode] >= minimum, (mode, prompt_counts[mode], minimum)
+
+          memory_decks = {
+              tuple(stage["memoryCards"]) for stage in stages if stage["type"] == "memoryMatch"
+          }
+          maze_layouts = {
+              (stage["mazeRows"], stage["mazeCols"], stage["mazeStart"], stage["mazeEnd"],
+               tuple(stage["mazeBlocked"]))
+              for stage in stages if stage["type"] == "mazePath"
+          }
+          pair_configs = {
+              tuple(sorted((pair["left"], pair["right"]) for pair in stage["pairs"]))
+              for stage in stages if stage["type"] == "connectPairs"
+          }
+          assert len(memory_decks) >= 200, len(memory_decks)
+          assert len(maze_layouts) >= 200, len(maze_layouts)
+          assert len(pair_configs) >= 180, len(pair_configs)
+
           expansion_source = Path("tool/generate_catalogue_5000.py").read_text(encoding="utf-8")
           assert "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_source
           assert "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_63)" in expansion_source
+          assert "catalogue_stage_rank(world, number)" in expansion_source
+          assert "def catalogue_stage_slot(world, number)" in expansion_source
           assert "if not path.exists()" in expansion_source
 
           assert "accepted_answer" not in world_sql
           print("PASS: 3,900 unique additions, 50 worlds, 17 balanced modes, 5 balanced difficulties.")
           print("PASS: 030 adds worlds; 031-034 seed all 3,900 stages; 035-038 refresh only new content.")
           print("PASS: prompt diversity:", prompt_counts)
+          print("PASS: structural diversity:", {"memory_decks":len(memory_decks),"maze_layouts":len(maze_layouts),"pair_configs":len(pair_configs)})
           print("PASS: private answer keys; existing progress, wallets and ledger remain protected.")
           PY
 
