@@ -445,8 +445,16 @@ def generate_stages():
             if len(cards) < 8 or len(cards) % 2 or any(cards.count(card) != 2 for card in set(cards)):
                 raise SystemExit(f"Invalid memory deck in {s['id']}")
         if s['type'] == 'mazePath':
-            if s['mazeStart'] in s['mazeBlocked'] or s['mazeEnd'] in s['mazeBlocked']:
-                raise SystemExit(f"Maze endpoint blocked in {s['id']}")
+            rows, cols = s['mazeRows'], s['mazeCols']
+            blocked = set(s['mazeBlocked'])
+            route = [int(part) for part in s['answer'].split(',')]
+            if (s['mazeStart'] in blocked or s['mazeEnd'] in blocked or
+                    not route or route[0] != s['mazeStart'] or route[-1] != s['mazeEnd'] or
+                    any(cell < 0 or cell >= rows * cols or cell in blocked for cell in route) or
+                    any(abs(route[i] // cols - route[i-1] // cols) +
+                        abs(route[i] % cols - route[i-1] % cols) != 1
+                        for i in range(1, len(route)))):
+                raise SystemExit(f"Maze solution route is invalid in {s['id']}")
         if s['type'] == 'connectPairs':
             pairs = s.get('pairs', [])
             if len(pairs) < 4 or len({p['left'] for p in pairs}) != len(pairs) or len({p['right'] for p in pairs}) != len(pairs):
