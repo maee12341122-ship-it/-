@@ -144,7 +144,7 @@ try:
            and len(set(world_ids_030)) == 30)
     record("030 stores accepted answers privately and is additive/idempotent",
            "insert into private.level_answers" in sql030
-           and "on conflict do nothing" in sql030.lower()
+           and re.search(r"(?is)on\s+conflict\s*\([^)]*\)\s+do\s+nothing", sql030)
            and "on conflict(id) do nothing" in sql030.lower()
            and "delete from" not in sql030.lower()
            and "update public.levels" not in sql030.lower()
