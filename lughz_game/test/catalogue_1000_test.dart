@@ -54,7 +54,7 @@ void main() {
 
     test('adds exactly 3,900 levels with balanced modes and difficulty per world', () {
       expect(generatedCatalogue5000Additions.length, 3900);
-      expect(generatedCatalogue5000Additions.map((stage) => stage.id).toSet().length, 4000);
+      expect(generatedCatalogue5000Additions.map((stage) => stage.id).toSet().length, 3900);
       for (final world in worlds) {
         final added = generatedCatalogue5000Additions.where((stage) => stage.world == world.id).toList();
         expect(added.length, world.id <= 20 ? 45 : 100, reason: world.name);
