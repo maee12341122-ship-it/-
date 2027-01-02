@@ -44,15 +44,16 @@ void main() {
     expect(nextOptionalCrossword!.id, secondCrossword.id,
         reason: 'players who enter the optional mode continue through its five stages');
 
-    expect(levelsForWorld(1), hasLength(55));
-    expect(levelsForWorld(20), hasLength(55));
+    expect(levelsForWorld(1), hasLength(100));
+    expect(levelsForWorld(20), hasLength(100));
   });
 
-  test('the bundled catalogue adds exactly 100 levels without changing the 1,000 original IDs', () {
-    expect(levels, hasLength(1100));
-    expect(levels.map((level) => level.id).toSet(), hasLength(1100));
-    expect(levels.where((level) => level.number > 50), hasLength(100));
-    expect(worlds.every((world) => world.levelCount == 55), isTrue);
+  test('the bundled catalogue has exactly 5,000 stages and preserves all original IDs', () {
+    expect(levels, hasLength(5000));
+    expect(levels.map((level) => level.id).toSet(), hasLength(5000));
+    expect(levels.where((level) => level.number >= 51 && level.number <= 55), hasLength(100));
+    expect(levels.where(isOptionalExpansionStage), hasLength(900));
+    expect(worlds.every((world) => world.levelCount == 100), isTrue);
     for (final world in worlds) {
       expect(
         levelsForWorld(world.id).where(isWorldCrosswordBonus),
