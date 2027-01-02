@@ -190,12 +190,28 @@ try:
                    and "update public.wallet_ledger" not in batch.lower()
                    and "delete from" not in batch.lower() for batch in sql035_038)
            and all("public_payload ?|" in batch for batch in sql035_038))
-    record("5000-stage generator enforces meaningful question-bank diversity",
+    record("5000-stage generator enforces unique prompts across every substantive mode",
            "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_script
            and "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_63)" in expansion_script
+           and '"pictureWord": 190' in expansion_script
+           and '"letterGrid": 190' in expansion_script
+           and '"crossword": 190' in expansion_script
+           and '"treasure": 190' in expansion_script
+           and '"password": 190' in expansion_script
+           and '"visualPattern": 180' in expansion_script
+           and '"logicRiddle": 180' in expansion_script
+           and '"connectPairs": 180' in expansion_script
            and '"quickChoice": 75' in expansion_script
            and '"pictureLogic": 70' in expansion_script
-           and '"proverb": 70' in expansion_script)
+           and '"proverb": 70' in expansion_script
+           and '"oddOneOut": 75' in expansion_script
+           and '"commonLink": 75' in expansion_script
+           and '"multiSelect": 75' in expansion_script
+           and '"sequenceOrder": 75' in expansion_script
+           and "len(memory_decks) < 200" in expansion_script
+           and "len(maze_layouts) < 200" in expansion_script
+           and "len(pair_configurations) < 180" in expansion_script
+           and "catalogue_stage_rank(world, number)" in expansion_script)
     dart_stage_ids = re.findall(r"""(?m)^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", expansion_dart)
     record("local offline bundle contains 3,900 unique generated stage IDs",
            len(dart_stage_ids) == 3900
