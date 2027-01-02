@@ -4,6 +4,7 @@ import 'package:lughz/src/content_v3.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/answer_normalizer.dart';
 import 'package:lughz/src/services/relation_logic.dart';
+import 'package:lughz/src/services/remote_content_service.dart';
 
 int _shortestPath(PuzzleLevel level) {
   final dist = <int, int>{level.mazeStart: 0};
@@ -27,19 +28,21 @@ int _shortestPath(PuzzleLevel level) {
 }
 
 void main() {
+  setUpAll(RemoteContentService.captureBundledCatalogue);
+
   group('catalogue', () {
     test('journey order lists every world exactly once and starts with world 1',
         () {
       final ids = worlds.map((w) => w.id).toList();
       expect(ids.toSet().length, ids.length);
       expect(ids.first, 1);
-      expect(ids.toSet(), {for (var i = 1; i <= 20; i++) i});
+      expect(ids.toSet(), {for (var i = 1; i <= 50; i++) i});
     });
 
     test('the bridge world mixes relationship and reasoning modes', () {
       final bridge = levelsForWorld(11);
       expect(worldById(11)!.name, 'جسر العلاقات');
-      expect(bridge.length, 50);
+      expect(bridge.length, 100);
       expect(bridge.where((l) => l.number <= 6).every((l) => l.type == PuzzleType.connectPairs), isTrue);
       expect(bridge.map((l) => l.type).toSet(), activePuzzleTypes);
     });
@@ -70,9 +73,9 @@ void main() {
       }
     });
 
-    test('published local catalogue contains exactly 1,000 levels across 20 worlds', () {
-      expect(worlds.length, 20);
-      expect(levels.length, 1000);
+    test('published local catalogue contains exactly 5,000 levels across 50 worlds', () {
+      expect(worlds.length, 50);
+      expect(levels.length, 5000);
     });
 
     test('levels inside each world are numbered 1..n without gaps', () {
@@ -85,7 +88,7 @@ void main() {
     });
 
     test('championship difficulty progresses through all five bands', () {
-      for (final level in levelsForWorld(16)) {
+      for (final level in levelsForWorld(16).where((level) => level.number <= 50)) {
         final expected = 1 + ((level.number - 1) ~/ 10);
         expect(level.difficulty, expected, reason: level.id);
       }

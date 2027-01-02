@@ -116,13 +116,18 @@ class RemoteContentService {
       // is complete. A failure half-way therefore never leaves a partial or
       // empty catalogue behind. Local progress is stored by stable level ID.
       final nextWorlds = <WorldInfo>[
-        ..._bundledWorlds.where(
-            (world) => !hasCatalog || visibleWorldIds.contains(world.id)),
+        ..._bundledWorlds.where((world) =>
+            !hasCatalog ||
+            visibleWorldIds.contains(world.id) ||
+            (world.id >= 21 && world.id <= 50)),
       ];
       final nextLevels = <PuzzleLevel>[
-        ..._bundledLevels.where(
-            (level) => !hasCatalog || visibleLevelIds.contains(level.id) ||
-                bundledCrosswordStageIds.contains(level.id)),
+        ..._bundledLevels.where((level) =>
+            !hasCatalog ||
+            visibleLevelIds.contains(level.id) ||
+            bundledCrosswordStageIds.contains(level.id) ||
+            isOptionalExpansionStage(level) ||
+            (level.world >= 21 && level.world <= 50)),
       ];
 
       for (final raw in worldRows) {

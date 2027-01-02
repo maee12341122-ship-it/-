@@ -8,6 +8,8 @@ import 'content_v3.dart';
 import 'content_phase6.dart';
 import 'content_phase7.dart';
 import 'generated_catalogue_1000.dart';
+import 'content_expansion_worlds.dart';
+import 'generated_catalogue_5000_additions.dart';
 
 final _baseWorlds = <WorldInfo>[
   const WorldInfo(
@@ -61,35 +63,37 @@ final _baseWorlds = <WorldInfo>[
   ...extraWorlds,
   ...phase4Worlds,
   ...catalogue1000Worlds,
+  ...expansionWorlds,
 ];
 
 /// Journey order. Specialist worlds branch from their prerequisite worlds.
-const _worldDisplayOrder = <int>[
-  1,
-  2,
-  11,
-  3,
-  15,
-  4,
-  12,
-  5,
-  13,
-  6,
-  7,
-  8,
-  14,
-  9,
-  10,
-  16,
-  17,
-  18,
-  19,
-  20,
+final _worldDisplayOrder = <int>[
+  1, 2, 11, 3, 15, 4, 12, 5, 13, 6,
+  7, 8, 14, 9, 10, 16, 17, 18, 19, 20,
+  ...List<int>.generate(30, (index) => index + 21),
 ];
+
+WorldInfo _withExpandedLevelCount(WorldInfo world) {
+  if (world.id > 20) return world;
+  return WorldInfo(
+    id: world.id,
+    name: world.name,
+    subtitle: world.subtitle,
+    emoji: world.emoji,
+    color: world.color,
+    levelCount: 100,
+    unlockAfter: world.unlockAfter,
+    countryCode: world.countryCode,
+    countryName: world.countryName,
+    themeColorHex: world.themeColorHex,
+    sortOrder: world.sortOrder,
+    isRemote: world.isRemote,
+  );
+}
 
 final worlds = <WorldInfo>[
   for (final id in _worldDisplayOrder)
-    _baseWorlds.firstWhere((world) => world.id == id),
+    _withExpandedLevelCount(_baseWorlds.firstWhere((world) => world.id == id)),
 ];
 
 WorldInfo? worldById(int id) {
@@ -542,6 +546,7 @@ final levels = <PuzzleLevel>[
   ...phase4Levels,
   ...phase6Levels,
   ...generatedCatalogueLevels,
+  ...generatedCatalogue5000Additions,
 ];
 
 int _difficultyBand(int difficulty) =>
@@ -551,10 +556,13 @@ int _difficultyBand(int difficulty) =>
 /// stable stage ID, original slot number and saved progress intact.
 /// Optional picture-crossword stages (51–55) remain after the 50 main stages.
 int _compareWorldProgression(PuzzleLevel a, PuzzleLevel b) {
+  final aExpansion = isOptionalExpansionStage(a);
+  final bExpansion = isOptionalExpansionStage(b);
+  if (aExpansion != bExpansion) return aExpansion ? 1 : -1;
   final aBonus = isWorldCrosswordBonus(a);
   final bBonus = isWorldCrosswordBonus(b);
   if (aBonus != bBonus) return aBonus ? 1 : -1;
-  if (aBonus) return a.number.compareTo(b.number);
+  if (aBonus || aExpansion) return a.number.compareTo(b.number);
 
   final band = _difficultyBand(a.difficulty).compareTo(_difficultyBand(b.difficulty));
   if (band != 0) return band;
@@ -602,16 +610,33 @@ int? prerequisiteWorldId(int worldId) {
 /// world. They are available after the original 50 stages but must not revoke
 /// an already-unlocked next world or block the main journey after stage 50.
 bool isWorldCrosswordBonus(PuzzleLevel level) =>
-    level.type == PuzzleType.crossword && level.number >= 51 && level.number <= 55;
+    level.world >= 1 &&
+    level.world <= 20 &&
+    level.type == PuzzleType.crossword &&
+    level.number >= 51 &&
+    level.number <= 55;
+
+/// The 45 extra slots in each of the first 20 worlds are optional extension
+/// routes. They do not alter the already-opened main journey or auto-next flow.
+bool isOptionalExpansionStage(PuzzleLevel level) =>
+    level.world >= 1 &&
+    level.world <= 20 &&
+    level.number >= 56 &&
+    level.number <= 100;
 
 /// A world opens after its original 50-stage journey is complete. Optional
 /// crossword challenges never relock a world that a player already reached.
 bool isWorldUnlocked(int worldId, Set<String> completedIds) {
   final prerequisite = prerequisiteWorldId(worldId);
   if (prerequisite == null) return true;
-  final previous = levelsForWorld(prerequisite)
-      .where((level) => level.number <= 50)
-      .toList();
+  final allPreviousLevels = levelsForWorld(prerequisite);
+  final previous = prerequisite <= 20
+      ? allPreviousLevels.where((level) => level.number <= 50).toList()
+      : allPreviousLevels
+          .where((level) =>
+              !isWorldCrosswordBonus(level) &&
+              !isOptionalExpansionStage(level))
+          .toList();
   return previous.isNotEmpty &&
       previous.every((level) => completedIds.contains(level.id));
 }
@@ -624,9 +649,14 @@ bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   // Preserve access earned under the previous raw stage-number ordering.
   // Players who had already reached a stage must not lose access merely
   // because this release reorders the catalogue by difficulty.
-  final legacyPrevious = levels.where(
-    (item) => item.world == level.world && item.number < level.number,
-  );
+  final legacyPrevious = levels.where((item) {
+    if (item.world != level.world || item.number >= level.number) return false;
+    if (isOptionalExpansionStage(level)) {
+      return !isWorldCrosswordBonus(item) &&
+          (item.number <= 50 || isOptionalExpansionStage(item));
+    }
+    return true;
+  });
   final wasUnlockedBefore = legacyPrevious.every(
     (item) => completedIds.contains(item.id),
   );
@@ -644,17 +674,27 @@ PuzzleLevel nextPlayableLevel(Set<String> completedIds) {
   for (final world in worlds) {
     for (final level in levelsForWorld(world.id)) {
       if (isWorldCrosswordBonus(level)) continue;
+      if (isOptionalExpansionStage(level)) continue;
       if (!completedIds.contains(level.id) &&
           isLevelUnlocked(level, completedIds)) {
         return level;
       }
     }
   }
-  // Once the full standard journey is complete, offer the first unfinished
-  // optional crossword instead of returning the last (possibly completed) ID.
+  // Once the main journey is complete, offer bundled optional crosswords.
   for (final world in worlds) {
     for (final level in levelsForWorld(world.id)) {
       if (!isWorldCrosswordBonus(level)) continue;
+      if (!completedIds.contains(level.id) &&
+          isLevelUnlocked(level, completedIds)) {
+        return level;
+      }
+    }
+  }
+  // After the optional crosswords, offer the additional side-route stages.
+  for (final world in worlds) {
+    for (final level in levelsForWorld(world.id)) {
+      if (!isOptionalExpansionStage(level)) continue;
       if (!completedIds.contains(level.id) &&
           isLevelUnlocked(level, completedIds)) {
         return level;
@@ -689,8 +729,12 @@ PuzzleLevel? nextPlayableLevelAfter(
 
   final current = orderedLevels[startIndex];
   final continuingOptionalCrossword = isWorldCrosswordBonus(current);
+  final continuingOptionalExpansion = isOptionalExpansionStage(current);
   for (var i = startIndex + 1; i < orderedLevels.length; i++) {
     final candidate = orderedLevels[i];
+    if (isOptionalExpansionStage(candidate) && !continuingOptionalExpansion) {
+      continue;
+    }
     if (isWorldCrosswordBonus(candidate)) {
       // Continue the five-stage crossword sequence only when the player
       // explicitly entered it. Do not divert normal stage-50 completion into
@@ -715,7 +759,7 @@ const fallbackWorld = WorldInfo(
   subtitle: 'اكتشف قوة ملاحظتك',
   emoji: '🌱',
   color: Color(0xFF5CC9A7),
-  levelCount: 50,
+  levelCount: 100,
 );
 
 /// Used only if the catalogue is momentarily empty, so screens never crash.
