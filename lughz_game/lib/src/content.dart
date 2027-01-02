@@ -612,7 +612,7 @@ int? prerequisiteWorldId(int worldId) {
 bool isWorldCrosswordBonus(PuzzleLevel level) =>
     level.type == PuzzleType.crossword && level.number >= 51 && level.number <= 55;
 
-/// The 50 extra slots in each of the first 20 worlds are optional extension
+/// The 45 extra slots in each of the first 20 worlds are optional extension
 /// routes. They do not alter the already-opened main journey or auto-next flow.
 bool isOptionalExpansionStage(PuzzleLevel level) =>
     level.world >= 1 &&
