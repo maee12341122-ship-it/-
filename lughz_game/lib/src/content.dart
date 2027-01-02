@@ -610,7 +610,11 @@ int? prerequisiteWorldId(int worldId) {
 /// world. They are available after the original 50 stages but must not revoke
 /// an already-unlocked next world or block the main journey after stage 50.
 bool isWorldCrosswordBonus(PuzzleLevel level) =>
-    level.type == PuzzleType.crossword && level.number >= 51 && level.number <= 55;
+    level.world >= 1 &&
+    level.world <= 20 &&
+    level.type == PuzzleType.crossword &&
+    level.number >= 51 &&
+    level.number <= 55;
 
 /// The 45 extra slots in each of the first 20 worlds are optional extension
 /// routes. They do not alter the already-opened main journey or auto-next flow.
