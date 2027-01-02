@@ -3,7 +3,7 @@ name: Generate LUGHZ 5,000-stage expansion
 on:
   push:
     branches:
-      - feat/lughz-5000-stage-expansion-2027-01-02
+      - fix/lughz-5000-supabase-migration-batches-2027-01-02
     paths:
       - "lughz_game/tool/generate_catalogue_5000.py"
       - ".github/workflows/generate-lughz-5000.yml"
@@ -25,7 +25,7 @@ jobs:
       - name: Checkout expansion branch
         uses: actions/checkout@v4
         with:
-          ref: feat/lughz-5000-stage-expansion-2027-01-02
+          ref: fix/lughz-5000-supabase-migration-batches-2027-01-02
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -93,29 +93,45 @@ jobs:
 
           dart = Path("lib/src/generated_catalogue_5000_additions.dart").read_text(encoding="utf-8")
           worlds = Path("lib/src/content_expansion_worlds.dart").read_text(encoding="utf-8")
-          sql = Path("supabase/migrations/030_expand_catalogue_to_5000.sql").read_text(encoding="utf-8")
+          world_sql = Path("supabase/migrations/030_expand_catalogue_worlds_to_5000.sql").read_text(encoding="utf-8")
+          stage_paths = [
+              Path(f"supabase/migrations/{version:03d}_expand_catalogue_stages_to_5000_part_{part:02d}.sql")
+              for part, version in enumerate(range(31, 35), start=1)
+          ]
+          stage_sql = [path.read_text(encoding="utf-8") for path in stage_paths]
+          combined_stage_sql = "\\n".join(stage_sql)
           csv_rows = list(csv.DictReader(Path("docs/CATALOGUE_5000_ADDITIONS.csv").open(encoding="utf-8-sig")))
 
           dart_ids = re.findall(r"""^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", dart, re.M)
-          sql_ids = re.findall(r"\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+", sql)
+          sql_ids = re.findall(r"\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+", combined_stage_sql)
           assert len(dart_ids) == len(set(dart_ids)) == 3900
           assert len(sql_ids) == len(set(sql_ids)) == 3900
           assert worlds.count("WorldInfo(") == 30
           assert len(csv_rows) == 3900
-          world_seed = sql.split("insert into _lughz_5000_world_seed values",1)[1].split(";",1)[0]
+          world_seed = world_sql.split("insert into _lughz_5000_world_seed values",1)[1].split(";",1)[0]
           world_ids = re.findall(r"\((2[1-9]|[34][0-9]|50),", world_seed)
           assert len(world_ids) == len(set(world_ids)) == 30
-          assert re.search(r"(?im)^begin\s*;", sql)
-          assert re.search(r"(?im)^commit\s*;", sql)
-          assert "insert into private.level_answers" in sql
-          assert re.search(r"(?is)on\s+conflict\s*\([^)]*\)\s+do\s+nothing", sql)
-          assert "delete from" not in sql.lower()
-          assert "update public.levels" not in sql.lower()
-          assert "update public.worlds" not in sql.lower()
-          assert "wallet_ledger" not in sql and "player_progress" not in sql
+          assert re.search(r"(?im)^begin\\s*;", world_sql)
+          assert re.search(r"(?im)^commit\\s*;", world_sql)
+          assert "insert into public.worlds" in world_sql
+          assert "on conflict(id) do nothing" in world_sql.lower()
+          assert "delete from" not in world_sql.lower()
+          assert "update public.worlds" not in world_sql.lower()
+          assert "private.level_answers" not in world_sql
+          for index, (path, batch) in enumerate(zip(stage_paths, stage_sql), start=1):
+              assert path.stat().st_size < 900_000, (path.name, path.stat().st_size)
+              assert re.search(r"(?im)^begin\\s*;", batch), path.name
+              assert re.search(r"(?im)^commit\\s*;", batch), path.name
+              assert "insert into private.level_answers" in batch, path.name
+              assert "on conflict(id) do nothing" in batch.lower(), path.name
+              assert "delete from" not in batch.lower(), path.name
+              assert "update public.levels" not in batch.lower(), path.name
+              assert "update public.worlds" not in batch.lower(), path.name
+              assert "wallet_ledger" not in batch and "player_progress" not in batch, path.name
+          assert "accepted_answer" not in world_sql
           print("PASS: 3,900 unique additions, 50 worlds, 17 balanced modes, 5 balanced difficulties.")
-          print("PASS: answers are absent from public_payload and seeded into private.level_answers.")
-          print("PASS: migration is transactional, additive and leaves player progress/wallets untouched.")
+          print("PASS: 030 adds 30 worlds; 031-034 seed all 3,900 levels in small transactions.")
+          print("PASS: answer keys remain private; no progress, wallets or ledger are changed.")
           PY
 
       - name: Commit generated catalogue artifacts
@@ -127,12 +143,16 @@ jobs:
           git add \
             lughz_game/lib/src/generated_catalogue_5000_additions.dart \
             lughz_game/lib/src/content_expansion_worlds.dart \
-            lughz_game/supabase/migrations/030_expand_catalogue_to_5000.sql \
+            lughz_game/supabase/migrations/030_expand_catalogue_worlds_to_5000.sql \
+            lughz_game/supabase/migrations/031_expand_catalogue_stages_to_5000_part_01.sql \
+            lughz_game/supabase/migrations/032_expand_catalogue_stages_to_5000_part_02.sql \
+            lughz_game/supabase/migrations/033_expand_catalogue_stages_to_5000_part_03.sql \
+            lughz_game/supabase/migrations/034_expand_catalogue_stages_to_5000_part_04.sql \
             lughz_game/docs/CATALOGUE_5000_ADDITIONS.csv \
             lughz_game/docs/CATALOGUE_5000_REPORT_AR.md
           if git diff --cached --quiet; then
             echo "Generated files are already up to date."
           else
             git commit -m "build(lughz): generate 3900 additive stages for 5000 total"
-            git push origin HEAD:feat/lughz-5000-stage-expansion-2027-01-02
+            git push origin HEAD:fix/lughz-5000-supabase-migration-batches-2027-01-02
           fi
