@@ -407,7 +407,7 @@ def generate_stages():
             number = 55 + ordinal
             typ = active[slot % len(active)]
             stage = base.make_stage(world, number, typ)
-            stage['difficulty'] = stage_difficulty(ordinal, 50)
+            stage['difficulty'] = stage_difficulty(ordinal, 45)
             stages.append(stage)
             slot += 1
     for world in range(21, 51):
@@ -498,7 +498,7 @@ def migration_sql(stages):
     lines = [
         "-- LUGHZ 030: additive expansion from 1,000 to 5,000 standard stages.",
         "-- Existing IDs, stage numbers 1..55, player progress, wallets and ledger are untouched.",
-        "-- Worlds 1..20 gain side-route slots 56..105; worlds 21..50 gain stages 1..100.",
+        "-- Worlds 1..20 gain side-route slots 56..100; worlds 21..50 gain stages 1..100.",
         "-- Public payloads contain prompts only; accepted answers stay in private.level_answers.",
         "begin;", "",
         "create temporary table _lughz_5000_world_seed (id integer primary key,title text not null,subtitle text not null,emoji text not null,theme_color text not null,unlock_after integer not null) on commit drop;",
@@ -567,9 +567,9 @@ def main():
     lines += ["","## توزيع الصعوبة","","| الصعوبة | العدد |","|---:|---:|"]
     for difficulty,count in sorted(difficulty_counts.items()):
         lines.append(f"| {difficulty} | {count} |")
-    lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL100 (45 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_to_5000.sql: إضافة العوالم والمراحل والإجابات الخاصة.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","ملف الترحيل يضيف 4,000 سجل فقط ولا يعدّل السجلات القديمة. يجب تطبيقه بعد أخذ نسخة احتياطية ومراجعة تعارضات CMS؛ يوقف الترحيل التنفيذ إذا كانت إحدى الخانات محجوزة لمعرف مختلف."]
+    lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL100 (45 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_to_5000.sql: إضافة العوالم والمراحل والإجابات الخاصة.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","ملف الترحيل يضيف 3,900 سجل فقط ولا يعدّل السجلات القديمة. يجب تطبيقه بعد أخذ نسخة احتياطية ومراجعة تعارضات CMS؛ يوقف الترحيل التنفيذ إذا كانت إحدى الخانات محجوزة لمعرف مختلف."]
     REPORT_OUT.write_text("\n".join(lines) + "\n", encoding='utf-8')
-    print(f"Generated {len(stages)} additive stages; standard catalogue target = 5,000.")
+    print(f"Generated {len(stages)} additive stages; packaged catalogue target including 100 optional crosswords = 5,000.")
     print("Mode counts:", dict(mode_counts))
     print("Difficulty counts:", dict(difficulty_counts))
 
