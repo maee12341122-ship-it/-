@@ -58,7 +58,12 @@ try:
     sql027 = read("supabase/migrations/027_merge_published_admin_read_policies.sql")
     sql028 = read("supabase/migrations/028_admin_cms_game_types_alignment.sql")
     sql029 = read("supabase/migrations/029_rebalance_puzzle_mode_distribution.sql")
-    sql030 = read("supabase/migrations/030_expand_catalogue_to_5000.sql")
+    sql030 = read("supabase/migrations/030_expand_catalogue_worlds_to_5000.sql")
+    sql031_034 = [
+        read(f"supabase/migrations/{version:03d}_expand_catalogue_stages_to_5000_part_{part:02d}.sql")
+        for part, version in enumerate(range(31, 35), start=1)
+    ]
+    sql_stage_batches = "\\n".join(sql031_034)
     expansion_script = read("tool/generate_catalogue_5000.py")
     expansion_dart = read("lib/src/generated_catalogue_5000_additions.dart")
     expansion_worlds = read("lib/src/content_expansion_worlds.dart")
@@ -133,24 +138,32 @@ try:
     record("029 never deletes player progress or changes stable IDs/level slots",
            "delete from" not in sql029.lower()
            and not re.search(r"(?im)^\s*set\s+(id|level_number)\s*=", sql029))
-    stage_ids_030 = re.findall(r"\('W\d{2}L\d{2,3}',\s*\d+,\s*\d+", sql030)
     world_seed_030 = sql030.split("insert into _lughz_5000_world_seed values", 1)[-1].split(";", 1)[0]
-    world_ids_030 = re.findall(r"\((2[1-9]|[34][0-9]|50),", world_seed_030)
-    record("030 adds exactly 3,900 stages and 30 new worlds in one transaction",
+    world_ids_030 = re.findall(r"\\((2[1-9]|[34][0-9]|50),", world_seed_030)
+    stage_ids_031_034 = re.findall(r"\\('W\\d{2}L\\d{2,3}',\\s*\\d+,\\s*\\d+", sql_stage_batches)
+    record("030 adds 30 new published worlds in an additive transaction",
            transaction_ok(sql030)
-           and len(stage_ids_030) == 3900
-           and len(set(stage_ids_030)) == 3900
            and len(world_ids_030) == 30
-           and len(set(world_ids_030)) == 30)
-    record("030 stores accepted answers privately and is additive/idempotent",
-           "insert into private.level_answers" in sql030
-           and re.search(r"(?is)on\s+conflict\s*\([^)]*\)\s+do\s+nothing", sql030)
+           and len(set(world_ids_030)) == 30
+           and "insert into public.worlds" in sql030
            and "on conflict(id) do nothing" in sql030.lower()
            and "delete from" not in sql030.lower()
-           and "update public.levels" not in sql030.lower()
-           and "update public.worlds" not in sql030.lower()
-           and "wallet_ledger" not in sql030
-           and "player_progress" not in sql030)
+           and "update public.worlds" not in sql030.lower())
+    record("031-034 add exactly 3,900 stages in bounded, individually atomic migrations",
+           len(sql031_034) == 4
+           and len(stage_ids_031_034) == 3900
+           and len(set(stage_ids_031_034)) == 3900
+           and all(transaction_ok(batch) for batch in sql031_034)
+           and all((ROOT / f"supabase/migrations/{version:03d}_expand_catalogue_stages_to_5000_part_{part:02d}.sql").stat().st_size < 900_000
+                   for part, version in enumerate(range(31, 35), start=1)))
+    record("stage answers remain private and no player economy/progress is touched",
+           all("insert into private.level_answers" in batch for batch in sql031_034)
+           and all("on conflict(id) do nothing" in batch.lower() for batch in sql031_034)
+           and all("delete from" not in batch.lower() for batch in sql031_034)
+           and all("update public.levels" not in batch.lower() for batch in sql031_034)
+           and all("update public.worlds" not in batch.lower() for batch in sql031_034)
+           and all("wallet_ledger" not in batch and "player_progress" not in batch for batch in sql031_034)
+           and all("accepted_answer" not in sql030 and "private.level_answers" not in sql030 for _ in [0]))
     dart_stage_ids = re.findall(r"""(?m)^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", expansion_dart)
     record("local offline bundle contains 3,900 unique generated stage IDs",
            len(dart_stage_ids) == 3900
@@ -200,8 +213,8 @@ try:
     record("local and remote stage headers show the new progression sequence",
            "levelSequenceNumber(level)" in puzzle_screen
            and "levelSequenceNumber(level)" in remote_puzzle_screen)
-    record("README and build guide document the migration sequence through 030",
-           "001" in readme and "030" in readme and "030" in build_guide)
+    record("README and build guide document the migration sequence through 034",
+           "001" in readme and "034" in readme and "034" in build_guide)
     record("Flutter gitignore is at the project root and excludes local configuration",
            (ROOT / ".gitignore").is_file()
            and "android/local.properties" in gitignore
