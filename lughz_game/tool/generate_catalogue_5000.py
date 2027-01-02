@@ -701,7 +701,7 @@ def generate_stages():
     # Measure actual player-facing prompts after stripping only the stage prefix.
     prompt_sets = defaultdict(set)
     for stage in stages:
-        prompt = re.sub(r"^\\d{2}/\\d{2,3} — ", "", stage["clue"]).strip()
+        prompt = re.sub(r"^\d{2}/\d{2,3} — ", "", stage["clue"]).strip()
         prompt_sets[stage["type"]].add(prompt)
     diversity_minimums = {
         "quickChoice": 75,
