@@ -108,7 +108,7 @@ jobs:
           assert re.search(r"(?im)^begin\s*;", sql)
           assert re.search(r"(?im)^commit\s*;", sql)
           assert "insert into private.level_answers" in sql
-          assert "on conflict do nothing" in sql.lower()
+          assert re.search(r"(?is)on\s+conflict\s*\([^)]*\)\s+do\s+nothing", sql)
           assert "delete from" not in sql.lower()
           assert "update public.levels" not in sql.lower()
           assert "update public.worlds" not in sql.lower()
