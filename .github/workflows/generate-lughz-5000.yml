@@ -99,7 +99,7 @@ jobs:
               for part, version in enumerate(range(31, 35), start=1)
           ]
           stage_sql = [path.read_text(encoding="utf-8") for path in stage_paths]
-          combined_stage_sql = "\\n".join(stage_sql)
+          combined_stage_sql = "\n".join(stage_sql)
           csv_rows = list(csv.DictReader(Path("docs/CATALOGUE_5000_ADDITIONS.csv").open(encoding="utf-8-sig")))
 
           dart_ids = re.findall(r"""^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", dart, re.M)
@@ -111,8 +111,8 @@ jobs:
           world_seed = world_sql.split("insert into _lughz_5000_world_seed values",1)[1].split(";",1)[0]
           world_ids = re.findall(r"\((2[1-9]|[34][0-9]|50),", world_seed)
           assert len(world_ids) == len(set(world_ids)) == 30
-          assert re.search(r"(?im)^begin\\s*;", world_sql)
-          assert re.search(r"(?im)^commit\\s*;", world_sql)
+          assert re.search(r"(?im)^begin\s*;", world_sql)
+          assert re.search(r"(?im)^commit\s*;", world_sql)
           assert "insert into public.worlds" in world_sql
           assert "on conflict(id) do nothing" in world_sql.lower()
           assert "delete from" not in world_sql.lower()
@@ -120,8 +120,8 @@ jobs:
           assert "private.level_answers" not in world_sql
           for index, (path, batch) in enumerate(zip(stage_paths, stage_sql), start=1):
               assert path.stat().st_size < 900_000, (path.name, path.stat().st_size)
-              assert re.search(r"(?im)^begin\\s*;", batch), path.name
-              assert re.search(r"(?im)^commit\\s*;", batch), path.name
+              assert re.search(r"(?im)^begin\s*;", batch), path.name
+              assert re.search(r"(?im)^commit\s*;", batch), path.name
               assert "insert into private.level_answers" in batch, path.name
               assert "on conflict(id) do nothing" in batch.lower(), path.name
               assert "delete from" not in batch.lower(), path.name
