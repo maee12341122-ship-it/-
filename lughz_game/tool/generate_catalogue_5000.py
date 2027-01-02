@@ -499,7 +499,7 @@ def dart_worlds():
     return "\n".join([
         "// GENERATED FILE. Source: tool/generate_catalogue_5000.py",
         "import 'package:flutter/material.dart';", "import 'models.dart';", "",
-        "const expansionWorlds = <WorldInfo>[", ",\n".join(entries), "];", ""
+        "const expansionWorlds = <WorldInfo>[", "\n".join(entries), "];", ""
     ])
 
 def migration_sql(stages):
