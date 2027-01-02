@@ -48,6 +48,23 @@ void main() {
     expect(levelsForWorld(20), hasLength(100));
   });
 
+  test('additional stages unlock in order without blocking the next world', () {
+    final originalWorldOne = levelsForWorld(1)
+        .where((level) => level.number <= 50)
+        .map((level) => level.id)
+        .toSet();
+    final side56 = levelsForWorld(1).singleWhere((level) => level.number == 56);
+    final side57 = levelsForWorld(1).singleWhere((level) => level.number == 57);
+
+    expect(isWorldUnlocked(2, originalWorldOne), isTrue);
+    expect(isLevelUnlocked(side56, originalWorldOne), isTrue);
+    expect(isLevelUnlocked(side57, originalWorldOne), isFalse);
+
+    final withSide56 = {...originalWorldOne, side56.id};
+    expect(isLevelUnlocked(side57, withSide56), isTrue);
+    expect(nextPlayableLevelAfter(side56.id, withSide56)?.id, side57.id);
+  });
+
   test('the bundled catalogue has exactly 5,000 stages and preserves all original IDs', () {
     expect(levels, hasLength(5000));
     expect(levels.map((level) => level.id).toSet(), hasLength(5000));
