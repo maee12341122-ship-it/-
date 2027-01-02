@@ -166,6 +166,10 @@ try:
            and "expansionWorlds" in catalogue
            and "isOptionalExpansionStage" in catalogue
            and "if (isWorldCrosswordBonus(level)) continue;" in catalogue)
+    record("cloud refresh preserves the packaged expansion until migration 030 is published",
+           "world.id >= 21 && world.id <= 50" in remote_content
+           and "isOptionalExpansionStage(level)" in remote_content
+           and "level.world >= 21 && level.world <= 50" in remote_content)
     record("app progression orders main stages by difficulty and keeps bonus crosswords last",
            "levelsForWorld(int worldId)" in catalogue
            and "_compareWorldProgression" in catalogue
