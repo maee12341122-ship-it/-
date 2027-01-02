@@ -1115,6 +1115,7 @@ def generate_stages():
         "commonLink": 75,
         "multiSelect": 75,
         "sequenceOrder": 75,
+        "connectPairs": 180,
     }
     for mode, minimum in diversity_minimums.items():
         actual = len(prompt_sets[mode])
@@ -1126,6 +1127,25 @@ def generate_stages():
         raise SystemExit("Expanded quick/picture reasoning banks were not loaded.")
     if len(base.ODD_SETS) < 75 or len(base.LINK_GROUPS) < 75 or len(MULTI_SELECT_SETS) < 75 or len(base.ORDER_SETS) < 75:
         raise SystemExit("One or more classification/relation banks did not reach 75 distinct entries.")
+    memory_decks = {
+        tuple(stage["memoryCards"])
+        for stage in stages if stage["type"] == "memoryMatch"
+    }
+    maze_layouts = {
+        (stage["mazeRows"], stage["mazeCols"], stage["mazeStart"], stage["mazeEnd"],
+         tuple(stage["mazeBlocked"]))
+        for stage in stages if stage["type"] == "mazePath"
+    }
+    pair_configurations = {
+        tuple(sorted((pair["left"], pair["right"]) for pair in stage["pairs"]))
+        for stage in stages if stage["type"] == "connectPairs"
+    }
+    if len(memory_decks) < 200:
+        raise SystemExit(f"Memory-match deck diversity failed: {len(memory_decks)} unique decks; expected at least 200.")
+    if len(maze_layouts) < 200:
+        raise SystemExit(f"Maze layout diversity failed: {len(maze_layouts)} unique layouts; expected at least 200.")
+    if len(pair_configurations) < 180:
+        raise SystemExit(f"Connect-pairs diversity failed: {len(pair_configurations)} unique pair sets; expected at least 180.")
     for s in stages:
         if s['type'] not in active:
             raise SystemExit(f"Retired/unknown mode in {s['id']}: {s['type']}")
@@ -1520,11 +1540,20 @@ def main():
     mode_counts = Counter(base.DB_TYPE[s['type']] for s in stages)
     difficulty_counts = Counter(s['difficulty'] for s in stages)
     prompt_diversity = {}
-    for mode in ('quickChoice', 'pictureLogic', 'proverb'):
+    for mode in (
+        'pictureWord','letterGrid','proverb','crossword','treasure','password',
+        'visualPattern','quickChoice','logicRiddle','oddOneOut','pictureLogic',
+        'connectPairs','commonLink','multiSelect','sequenceOrder'
+    ):
         prompt_diversity[mode] = len({
             re.sub(r"^\d{2}/\d{2,3} — ", "", stage['clue']).strip()
             for stage in stages if stage['type'] == mode
         })
+    structural_diversity = {
+        'memoryMatch': len({tuple(stage['memoryCards']) for stage in stages if stage['type'] == 'memoryMatch'}),
+        'mazePath': len({(stage['mazeRows'],stage['mazeCols'],stage['mazeStart'],stage['mazeEnd'],tuple(stage['mazeBlocked'])) for stage in stages if stage['type'] == 'mazePath'}),
+        'connectPairsLayouts': len({tuple(sorted((p['left'],p['right']) for p in stage['pairs'])) for stage in stages if stage['type'] == 'connectPairs'}),
+    }
     lines = [
         "# توسعة LUGHZ إلى 5,000 مرحلة","",
         "**الإضافة:** 3,900 مرحلة جديدة فوق 1,000 مرحلة أساسية و100 شبكة كلمات متقاطعة اختيارية موجودة.",
@@ -1533,8 +1562,9 @@ def main():
         "**التوافق:** لا يعاد ترقيم أي معرف قديم ولا يتغير أي تقدم أو محفظة. المسارات الإضافية في العوالم 1–20 لا تعطل الانتقال التلقائي بين العوالم.",
         "**الأنماط:** توزع الإضافات على الأنماط النشطة الـ17 بفارق لا يتجاوز مرحلة واحدة إجمالاً، وكل عالم يحتوي كل نمط بتوزيع متوازن.",
         "**الصعوبة:** الإضافات في كل عالم قديم تتوزع 9 مراحل لكل درجة؛ وكل عالم جديد يتوزع 20 مرحلة لكل درجة.",
-        "**التنويع النصي:** بنك الاختيار السريع ومشاهد الاستنتاج أصبح أكبر، ويقيس التقرير عدد المطالبات الفريدة بعد إزالة بادئة رقم المرحلة.",
-        f"**المطالبات الفريدة:** اختيار سريع {prompt_diversity['quickChoice']}، قراءة مشهد {prompt_diversity['pictureLogic']}، أمثال {prompt_diversity['proverb']}.",
+        "**التنويع النصي:** يحصي التقرير المطالبات الفريدة لكل نمط بعد إزالة بادئة رقم المرحلة، كما يفحص تنوع ألواح الذاكرة والمتاهات وتكوينات التوصيل.",
+        f"**المطالبات الفريدة:** " + "، ".join(f"{base.DB_TYPE[mode]} {count}" for mode,count in sorted(prompt_diversity.items())) + ".",
+        f"**الألغاز البنيوية الفريدة:** بطاقات ذاكرة {structural_diversity['memoryMatch']}، تخطيطات متاهة {structural_diversity['mazePath']}، تكوينات توصيل {structural_diversity['connectPairsLayouts']}.",
         "**الأمان:** الإجابات وخرائط الربط والفهارس الصحيحة تبقى في private.level_answers سحابياً؛ لا تكتب في public_payload.",
         "**الأوفلاين:** تضاف المراحل إلى ملف Dart المحلي، مع نفس محرك الألغاز الحالي.","",
         "## توزيع الأنماط في الإضافات الـ3,900","","| النمط | عدد الإضافات |","|---|---:|"]
