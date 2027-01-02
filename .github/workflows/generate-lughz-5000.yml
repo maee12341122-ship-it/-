@@ -40,6 +40,15 @@ jobs:
           python3 -m py_compile tool/generate_catalogue_1000.py tool/generate_catalogue_5000.py
           python3 tool/generate_catalogue_5000.py
 
+      - name: Run repository catalogue and release preflights
+        working-directory: lughz_game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tool/validate_catalogue_data.py tool/validate_release_additions.py
+          python3 tool/validate_catalogue_data.py
+          python3 tool/validate_release_additions.py
+
       - name: Validate counts, distribution, answers and private payload contract
         working-directory: lughz_game
         shell: bash
