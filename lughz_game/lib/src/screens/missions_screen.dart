@@ -119,6 +119,7 @@ class _MissionsScreenState extends State<MissionsScreen> {
           icon: '🎁',
           action: 'profile',
           actionLabel: 'عرض رصيدي',
+          scope: CloudService.currentUser?.id ?? 'guest_device',
         ));
         unawaited(SyncService().syncPending().then<void>((_) {}).catchError((error) {
           debugPrint('BACKGROUND DAILY REWARD SYNC ERROR: $error');

@@ -496,7 +496,7 @@ class ProgressService {
 
     // Achievements are permanent once earned, even if a daily streak later resets.
     final earnedAchievements = await achievements(scope: ownerId);
-    final priorAchievementCount = earnedAchievements.length;
+    final priorAchievements = earnedAchievements.toSet();
     final noHintLevels = (p.getStringList(_noHintLevelsKey) ?? <String>[]).toSet();
     if (isNew && !usedHint) {
       noHintLevels.add(levelId);
@@ -531,8 +531,44 @@ class ProgressService {
       if (totalStars >= 500) earnedAchievements.add('stars_gold');
     }
     await p.setStringList(_achievementKey, earnedAchievements.toList()..sort());
-    if (earnedAchievements.length > priorAchievementCount) {
+    final newlyUnlockedAchievements =
+        earnedAchievements.difference(priorAchievements);
+    if (newlyUnlockedAchievements.isNotEmpty) {
       unawaited(GameSettingsService.achievementFeedback());
+      const achievementMessages = <String, Map<String, String>>{
+        'first_step': {'title': 'أول خطوة', 'body': 'أنهيت أول مرحلة وبدأت رحلتك.'},
+        'explorer_10': {'title': 'مستكشف المراحل', 'body': 'أكملت عشر مراحل وفتحت إنجاز المستكشف.'},
+        'no_hint': {'title': 'حلّها بنفسك', 'body': 'أنهيت مرحلة دون استخدام تلميح.'},
+        'streak_3': {'title': 'مواظب المعرفة', 'body': 'حافظت على اللعب ثلاثة أيام متتالية.'},
+        'star_collector': {'title': 'جامع النجوم', 'body': 'جمعت خمس عشرة نجمة من المراحل.'},
+        'master_50': {'title': 'إتقان خمسين مرحلة', 'body': 'أكملت خمسين مرحلة بنجاح.'},
+        'journey_bronze': {'title': 'رحلة برونزية', 'body': 'وصلت إلى عشر مراحل مكتملة.'},
+        'journey_silver': {'title': 'رحلة فضية', 'body': 'وصلت إلى مئة مرحلة مكتملة.'},
+        'journey_gold': {'title': 'رحلة ذهبية', 'body': 'وصلت إلى خمسمئة مرحلة مكتملة.'},
+        'skill_bronze': {'title': 'مهارة برونزية', 'body': 'حللت خمس مراحل دون تلميحات.'},
+        'skill_silver': {'title': 'مهارة فضية', 'body': 'حللت خمساً وعشرين مرحلة دون تلميحات.'},
+        'skill_gold': {'title': 'مهارة ذهبية', 'body': 'حللت مئة مرحلة دون تلميحات.'},
+        'stars_bronze': {'title': 'ثلاثون نجمة', 'body': 'وصل مجموع نجومك إلى ثلاثين.'},
+        'stars_silver': {'title': 'مئة وخمسون نجمة', 'body': 'وصل مجموع نجومك إلى مئة وخمسين.'},
+        'stars_gold': {'title': 'خمسمئة نجمة', 'body': 'وصل مجموع نجومك إلى خمسمئة.'},
+      };
+      for (final code in newlyUnlockedAchievements) {
+        final message = achievementMessages[code];
+        if (message == null) continue;
+        try {
+          await InAppNotificationService.add(
+            id: 'achievement:$code',
+            title: 'شارة جديدة: ${message['title']}',
+            body: message['body']!,
+            icon: '🏅',
+            action: 'profile',
+            actionLabel: 'عرض الإنجازات',
+            scope: ownerId,
+          );
+        } catch (_) {
+          // An optional badge notification must never interrupt progress saving.
+        }
+      }
     }
 
     if (isNew) {
@@ -547,6 +583,7 @@ class ProgressService {
           icon: milestone ? '🏆' : '✨',
           action: 'journey',
           actionLabel: 'تابع الرحلة',
+          scope: ownerId,
         );
         if (milestone) {
           await InAppNotificationService.add(
@@ -556,6 +593,7 @@ class ProgressService {
             icon: '🌟',
             action: 'journey',
             actionLabel: 'شاهد تقدمك',
+            scope: ownerId,
           );
         }
       } catch (_) {

@@ -489,6 +489,7 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
             icon: '🏆',
             action: 'profile',
             actionLabel: 'عرض رصيدي',
+            scope: CloudService.currentUser?.id ?? 'guest_device',
           ));
         }
         // The claim RPC is authoritative. Refresh the cached wallet/XP now so

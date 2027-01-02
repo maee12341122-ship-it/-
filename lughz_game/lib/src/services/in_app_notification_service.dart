@@ -3,18 +3,53 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cloud_service.dart';
 import 'game_settings_service.dart';
 
-/// Local, in-app notification inbox. It works for guest players and does not
-/// introduce a new Supabase table or change the existing cloud schema.
+/// Local in-app inbox scoped to the active player.
+///
+/// Legacy unscoped notifications are retained and imported into the guest
+/// namespace only. They are never copied into a newly signed-in account.
 class InAppNotificationService {
-  static const _storageKey = 'lughz_in_app_notifications_v1';
+  static const _legacyStorageKey = 'lughz_in_app_notifications_v1';
+  static const _storagePrefix = 'lughz_in_app_notifications_v2';
+  static const _legacyMigrationKey =
+      'lughz_in_app_notifications_guest_migrated_v2';
   static const maxItems = 50;
   static final ValueNotifier<int> unreadCountNotifier = ValueNotifier<int>(0);
 
-  static Future<List<Map<String, dynamic>>> all() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
+  static String _activeScope([String? scope]) {
+    final value = (scope ?? CloudService.currentUser?.id ?? 'guest_device').trim();
+    return value.isEmpty ? 'guest_device' : value;
+  }
+
+  static String _storageKey(String scope) =>
+      '${_storagePrefix}_${Uri.encodeComponent(scope)}';
+
+  static Future<String> _keyForScope(
+    SharedPreferences prefs, {
+    String? scope,
+  }) async {
+    final activeScope = _activeScope(scope);
+    final key = _storageKey(activeScope);
+    if (activeScope == 'guest_device' &&
+        prefs.getBool(_legacyMigrationKey) != true) {
+      final legacy = prefs.getString(_legacyStorageKey);
+      if (legacy != null && !prefs.containsKey(key)) {
+        // There is no reliable owner on the old unscoped key. Preserve it for
+        // guest play only rather than expose a previous account's messages.
+        await prefs.setString(key, legacy);
+      }
+      await prefs.setBool(_legacyMigrationKey, true);
+    }
+    return key;
+  }
+
+  static Future<List<Map<String, dynamic>>> _read(
+    SharedPreferences prefs,
+    String key,
+  ) async {
+    final raw = prefs.getString(key);
     if (raw == null || raw.isEmpty) return <Map<String, dynamic>>[];
     try {
       return (jsonDecode(raw) as List)
@@ -29,8 +64,14 @@ class InAppNotificationService {
     }
   }
 
-  static Future<int> unreadCount() async {
-    final items = await all();
+  static Future<List<Map<String, dynamic>>> all({String? scope}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = await _keyForScope(prefs, scope: scope);
+    return _read(prefs, key);
+  }
+
+  static Future<int> unreadCount({String? scope}) async {
+    final items = await all(scope: scope);
     final count = items.where((item) => item['read'] != true).length;
     unreadCountNotifier.value = count;
     return count;
@@ -43,10 +84,12 @@ class InAppNotificationService {
     String icon = '✨',
     String action = 'journey',
     String actionLabel = 'افتح الرحلة',
+    String? scope,
   }) async {
     if (id.trim().isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final items = await all();
+    final key = await _keyForScope(prefs, scope: scope);
+    final items = await _read(prefs, key);
     if (items.any((item) => item['id'] == id)) return;
     items.insert(0, {
       'id': id,
@@ -61,28 +104,30 @@ class InAppNotificationService {
     if (items.length > maxItems) {
       items.removeRange(maxItems, items.length);
     }
-    await prefs.setString(_storageKey, jsonEncode(items));
+    await prefs.setString(key, jsonEncode(items));
     unreadCountNotifier.value = items.where((item) => item['read'] != true).length;
     await GameSettingsService.notificationFeedback();
   }
 
-  static Future<void> markRead(String id) async {
+  static Future<void> markRead(String id, {String? scope}) async {
     final prefs = await SharedPreferences.getInstance();
-    final items = await all();
+    final key = await _keyForScope(prefs, scope: scope);
+    final items = await _read(prefs, key);
     for (final item in items) {
       if (item['id'] == id) item['read'] = true;
     }
-    await prefs.setString(_storageKey, jsonEncode(items));
+    await prefs.setString(key, jsonEncode(items));
     unreadCountNotifier.value = items.where((item) => item['read'] != true).length;
   }
 
-  static Future<void> markAllRead() async {
+  static Future<void> markAllRead({String? scope}) async {
     final prefs = await SharedPreferences.getInstance();
-    final items = await all();
+    final key = await _keyForScope(prefs, scope: scope);
+    final items = await _read(prefs, key);
     for (final item in items) {
       item['read'] = true;
     }
-    await prefs.setString(_storageKey, jsonEncode(items));
+    await prefs.setString(key, jsonEncode(items));
     unreadCountNotifier.value = 0;
   }
 }

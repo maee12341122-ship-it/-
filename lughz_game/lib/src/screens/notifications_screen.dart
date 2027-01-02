@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/cloud_service.dart';
@@ -24,11 +26,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool loading = false;
   String message = '';
   String? busyRequest;
+  String _notificationScope = 'guest_device';
 
   @override
   void initState() {
     super.initState();
-    load();
+    CloudService.authRevisionNotifier.addListener(_handleAuthChanged);
+    unawaited(load());
+  }
+
+  void _handleAuthChanged() {
+    unawaited(load());
+  }
+
+  @override
+  void dispose() {
+    CloudService.authRevisionNotifier.removeListener(_handleAuthChanged);
+    super.dispose();
   }
 
   Future<void> load() async {
@@ -39,13 +53,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       });
     }
 
-    final local = await InAppNotificationService.all();
-    await InAppNotificationService.unreadCount();
+    final userId = CloudService.currentUser?.id;
+    final notificationScope = userId ?? 'guest_device';
+    final local = await InAppNotificationService.all(scope: notificationScope);
+    await InAppNotificationService.unreadCount(scope: notificationScope);
     if (!mounted) return;
-    setState(() => localNotifications = local);
+    setState(() {
+      _notificationScope = notificationScope;
+      localNotifications = local;
+    });
 
     final client = CloudService.client;
-    final userId = CloudService.currentUser?.id;
     if (client == null || userId == null) {
       if (mounted) {
         setState(() {
@@ -95,13 +113,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAllRead() async {
-    await InAppNotificationService.markAllRead();
+    await InAppNotificationService.markAllRead(scope: _notificationScope);
     await load();
   }
 
   Future<void> _openLocal(Map<String, dynamic> item) async {
     final id = item['id']?.toString() ?? '';
-    await InAppNotificationService.markRead(id);
+    await InAppNotificationService.markRead(id, scope: _notificationScope);
     if (mounted) {
       setState(() {
         for (final notification in localNotifications) {

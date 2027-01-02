@@ -142,6 +142,7 @@ class SyncService {
               icon: '🪙',
               action: 'home',
               actionLabel: 'متابعة اللعب',
+              scope: ownerId,
             ));
           }
           final alreadyCompleted = data['already_completed'] == true;
