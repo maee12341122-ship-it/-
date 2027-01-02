@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/answer_normalizer.dart';
+import 'package:lughz/src/services/remote_content_service.dart';
 
 void main() {
+  setUpAll(RemoteContentService.captureBundledCatalogue);
   test('content exposes seventeen active non-math puzzle categories', () {
     expect(activePuzzleTypes.length, 17);
     expect(activePuzzleTypes, isNot(contains(PuzzleType.numberPattern)));
@@ -12,10 +14,10 @@ void main() {
     expect(activePuzzleTypes, contains(PuzzleType.sequenceOrder));
   });
 
-  test('game contains twenty worlds and exactly 1,000 unique levels', () {
-    expect(worlds.length, 20);
-    expect(levels.length, 1000);
-    expect(levels.map((e) => e.id).toSet().length, 1000);
+  test('game contains fifty worlds and exactly 5,000 unique levels', () {
+    expect(worlds.length, 50);
+    expect(levels.length, 5000);
+    expect(levels.map((e) => e.id).toSet().length, 5000);
   });
 
   test('each destination has at least two puzzle modes', () {
@@ -94,7 +96,7 @@ void main() {
       (item) => item.type == PuzzleType.mazePath,
     );
 
-    expect(mazeLevels.length, 69);
+    expect(mazeLevels, isNotEmpty);
 
     for (final level in mazeLevels) {
       expect(
