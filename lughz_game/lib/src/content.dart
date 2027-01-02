@@ -732,8 +732,7 @@ PuzzleLevel? nextPlayableLevelAfter(
   final continuingOptionalExpansion = isOptionalExpansionStage(current);
   for (var i = startIndex + 1; i < orderedLevels.length; i++) {
     final candidate = orderedLevels[i];
-    if (isOptionalExpansionStage(candidate) &&
-        (!continuingOptionalExpansion || candidate.world != current.world)) {
+    if (isOptionalExpansionStage(candidate) && !continuingOptionalExpansion) {
       continue;
     }
     if (isWorldCrosswordBonus(candidate)) {
