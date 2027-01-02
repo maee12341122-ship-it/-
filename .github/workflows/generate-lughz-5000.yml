@@ -1,0 +1,138 @@
+name: Generate LUGHZ 5,000-stage expansion
+
+on:
+  push:
+    branches:
+      - feat/lughz-5000-stage-expansion-2027-01-02
+    paths:
+      - "lughz_game/tool/generate_catalogue_5000.py"
+      - ".github/workflows/generate-lughz-5000.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lughz-5000-catalogue-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate and verify additive 3,900-stage bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout expansion branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/lughz-5000-stage-expansion-2027-01-02
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate additive catalogue and SQL migration
+        working-directory: lughz_game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tool/generate_catalogue_1000.py tool/generate_catalogue_5000.py
+          python3 tool/generate_catalogue_5000.py
+
+      - name: Validate counts, distribution, answers and private payload contract
+        working-directory: lughz_game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv
+          import re
+          import sys
+          from collections import Counter, defaultdict
+          from pathlib import Path
+
+          sys.path.insert(0, "tool")
+          import generate_catalogue_5000 as gen
+
+          stages = gen.generate_stages()
+          assert len(stages) == 3900, len(stages)
+          ids = [stage["id"] for stage in stages]
+          assert len(set(ids)) == 3900
+
+          by_world = defaultdict(list)
+          for stage in stages:
+              by_world[stage["world"]].append(stage)
+              payload = gen.base.payload_for_sql(stage)
+              forbidden = {"answer", "accepted_answer", "correct", "correctchoice",
+                           "correctindexes", "solution", "route"}
+              def scan(value):
+                  if isinstance(value, dict):
+                      for key, item in value.items():
+                          assert key.lower() not in forbidden, (stage["id"], key)
+                          scan(item)
+                  elif isinstance(value, list):
+                      for item in value:
+                          scan(item)
+              scan(payload)
+
+          mode_counts = Counter(stage["type"] for stage in stages)
+          assert len(mode_counts) == 17, mode_counts
+          assert max(mode_counts.values()) - min(mode_counts.values()) <= 1, mode_counts
+
+          for world in range(1, 51):
+              expected_count = 45 if world <= 20 else 100
+              items = by_world[world]
+              assert len(items) == expected_count, (world, len(items))
+              expected_numbers = list(range(56, 101)) if world <= 20 else list(range(1, 101))
+              assert sorted(item["number"] for item in items) == expected_numbers, world
+              modes = Counter(item["type"] for item in items)
+              assert len(modes) == 17 and max(modes.values()) - min(modes.values()) <= 1, (world, modes)
+              expected_difficulty = {d: 9 if world <= 20 else 20 for d in range(1, 6)}
+              assert Counter(item["difficulty"] for item in items) == expected_difficulty, world
+
+          dart = Path("lib/src/generated_catalogue_5000_additions.dart").read_text(encoding="utf-8")
+          worlds = Path("lib/src/content_expansion_worlds.dart").read_text(encoding="utf-8")
+          sql = Path("supabase/migrations/030_expand_catalogue_to_5000.sql").read_text(encoding="utf-8")
+          csv_rows = list(csv.DictReader(Path("docs/CATALOGUE_5000_ADDITIONS.csv").open(encoding="utf-8-sig")))
+
+          dart_ids = re.findall(r"^\s*id:\s*'(W\d{2}L\d{2,3})'", dart, re.M)
+          sql_ids = re.findall(r"^\s*\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+", sql, re.M)
+          assert len(dart_ids) == len(set(dart_ids)) == 3900
+          assert len(sql_ids) == len(set(sql_ids)) == 3900
+          assert worlds.count("WorldInfo(") == 30
+          assert len(csv_rows) == 3900
+          world_seed = sql.split("insert into _lughz_5000_world_seed values",1)[1].split(";",1)[0]
+          world_ids = re.findall(r"(?m)^\s*\((2[1-9]|[34][0-9]|50),", world_seed)
+          assert len(world_ids) == len(set(world_ids)) == 30
+          assert re.search(r"(?im)^begin\s*;", sql)
+          assert re.search(r"(?im)^commit\s*;", sql)
+          assert "insert into private.level_answers" in sql
+          assert "on conflict do nothing" in sql.lower()
+          assert "delete from" not in sql.lower()
+          assert "update public.levels" not in sql.lower()
+          assert "update public.worlds" not in sql.lower()
+          assert "wallet_ledger" not in sql and "player_progress" not in sql
+          print("PASS: 3,900 unique additions, 50 worlds, 17 balanced modes, 5 balanced difficulties.")
+          print("PASS: answers are absent from public_payload and seeded into private.level_answers.")
+          print("PASS: migration is transactional, additive and leaves player progress/wallets untouched.")
+          PY
+
+      - name: Commit generated catalogue artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            lughz_game/lib/src/generated_catalogue_5000_additions.dart \
+            lughz_game/lib/src/content_expansion_worlds.dart \
+            lughz_game/supabase/migrations/030_expand_catalogue_to_5000.sql \
+            lughz_game/docs/CATALOGUE_5000_ADDITIONS.csv \
+            lughz_game/docs/CATALOGUE_5000_REPORT_AR.md
+          if git diff --cached --quiet; then
+            echo "Generated files are already up to date."
+          else
+            git commit -m "build(lughz): generate 3900 additive stages for 5000 total"
+            git push origin HEAD:feat/lughz-5000-stage-expansion-2027-01-02
+          fi
