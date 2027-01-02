@@ -13,7 +13,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 20,
     themeColorHex: "#4387C7",
     sortOrder: 21,
-  ),,
+  ),
   WorldInfo(
     id: 22,
     name: "مملكة البحار",
@@ -24,7 +24,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 21,
     themeColorHex: "#287F9E",
     sortOrder: 22,
-  ),,
+  ),
   WorldInfo(
     id: 23,
     name: "غابة الحياة",
@@ -35,7 +35,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 22,
     themeColorHex: "#4C9365",
     sortOrder: 23,
-  ),,
+  ),
   WorldInfo(
     id: 24,
     name: "مدينة الابتكار",
@@ -46,7 +46,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 23,
     themeColorHex: "#D49A3A",
     sortOrder: 24,
-  ),,
+  ),
   WorldInfo(
     id: 25,
     name: "أرشيف الحضارات",
@@ -57,7 +57,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 24,
     themeColorHex: "#9B775A",
     sortOrder: 25,
-  ),,
+  ),
   WorldInfo(
     id: 26,
     name: "قمة الجغرافيا",
@@ -68,7 +68,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 25,
     themeColorHex: "#5B9D9B",
     sortOrder: 26,
-  ),,
+  ),
   WorldInfo(
     id: 27,
     name: "فضاء النجوم",
@@ -79,7 +79,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 26,
     themeColorHex: "#635FAD",
     sortOrder: 27,
-  ),,
+  ),
   WorldInfo(
     id: 28,
     name: "وادي الكلمات",
@@ -90,7 +90,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 27,
     themeColorHex: "#B36B88",
     sortOrder: 28,
-  ),,
+  ),
   WorldInfo(
     id: 29,
     name: "قلعة المنطق",
@@ -101,7 +101,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 28,
     themeColorHex: "#647A9B",
     sortOrder: 29,
-  ),,
+  ),
   WorldInfo(
     id: 30,
     name: "متاهة الألوان",
@@ -112,7 +112,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 29,
     themeColorHex: "#C06D65",
     sortOrder: 30,
-  ),,
+  ),
   WorldInfo(
     id: 31,
     name: "عالم الطاقة",
@@ -123,7 +123,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 30,
     themeColorHex: "#D39D35",
     sortOrder: 31,
-  ),,
+  ),
   WorldInfo(
     id: 32,
     name: "ورشة الاختراع",
@@ -134,7 +134,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 31,
     themeColorHex: "#7E8794",
     sortOrder: 32,
-  ),,
+  ),
   WorldInfo(
     id: 33,
     name: "مرفأ المعرفة",
@@ -145,7 +145,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 32,
     themeColorHex: "#428C9C",
     sortOrder: 33,
-  ),,
+  ),
   WorldInfo(
     id: 34,
     name: "حديقة الأحياء",
@@ -156,7 +156,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 33,
     themeColorHex: "#57966F",
     sortOrder: 34,
-  ),,
+  ),
   WorldInfo(
     id: 35,
     name: "مرصد الطقس",
@@ -167,7 +167,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 34,
     themeColorHex: "#6D8FB7",
     sortOrder: 35,
-  ),,
+  ),
   WorldInfo(
     id: 36,
     name: "جسر اللغات",
@@ -178,7 +178,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 35,
     themeColorHex: "#8B79B2",
     sortOrder: 36,
-  ),,
+  ),
   WorldInfo(
     id: 37,
     name: "جزيرة الذاكرة",
@@ -189,7 +189,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 36,
     themeColorHex: "#A078B7",
     sortOrder: 37,
-  ),,
+  ),
   WorldInfo(
     id: 38,
     name: "واحة الألغاز",
@@ -200,7 +200,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 37,
     themeColorHex: "#B08A54",
     sortOrder: 38,
-  ),,
+  ),
   WorldInfo(
     id: 39,
     name: "مختبر الأنماط",
@@ -211,7 +211,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 38,
     themeColorHex: "#4C9EAE",
     sortOrder: 39,
-  ),,
+  ),
   WorldInfo(
     id: 40,
     name: "بوابة الاستنتاج",
@@ -222,7 +222,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 39,
     themeColorHex: "#7B8AA5",
     sortOrder: 40,
-  ),,
+  ),
   WorldInfo(
     id: 41,
     name: "مسار الطبيعة",
@@ -233,7 +233,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 40,
     themeColorHex: "#62A16D",
     sortOrder: 41,
-  ),,
+  ),
   WorldInfo(
     id: 42,
     name: "قصر الفنون",
@@ -244,7 +244,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 41,
     themeColorHex: "#AF748E",
     sortOrder: 42,
-  ),,
+  ),
   WorldInfo(
     id: 43,
     name: "مكتبة الحكم",
@@ -255,7 +255,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 42,
     themeColorHex: "#A68A59",
     sortOrder: 43,
-  ),,
+  ),
   WorldInfo(
     id: 44,
     name: "مسرح الأدلة",
@@ -266,7 +266,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 43,
     themeColorHex: "#6987A5",
     sortOrder: 44,
-  ),,
+  ),
   WorldInfo(
     id: 45,
     name: "ميدان العلاقات",
@@ -277,7 +277,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 44,
     themeColorHex: "#4E9A9B",
     sortOrder: 45,
-  ),,
+  ),
   WorldInfo(
     id: 46,
     name: "سراديب المتاهات",
@@ -288,7 +288,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 45,
     themeColorHex: "#8271B4",
     sortOrder: 46,
-  ),,
+  ),
   WorldInfo(
     id: 47,
     name: "شاطئ التصنيف",
@@ -299,7 +299,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 46,
     themeColorHex: "#4E9BA6",
     sortOrder: 47,
-  ),,
+  ),
   WorldInfo(
     id: 48,
     name: "محطة الزمن",
@@ -310,7 +310,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 47,
     themeColorHex: "#A48B5F",
     sortOrder: 48,
-  ),,
+  ),
   WorldInfo(
     id: 49,
     name: "مدينة الروبوت",
@@ -321,7 +321,7 @@ const expansionWorlds = <WorldInfo>[
     unlockAfter: 48,
     themeColorHex: "#6E8EA4",
     sortOrder: 49,
-  ),,
+  ),
   WorldInfo(
     id: 50,
     name: "قمة الإبداع",
