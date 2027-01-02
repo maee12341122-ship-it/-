@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
 import 'package:lughz/src/generated_catalogue_1000.dart';
+import 'package:lughz/src/generated_catalogue_5000_additions.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/relation_logic.dart';
 
@@ -28,23 +29,55 @@ bool _hasMazePath(PuzzleLevel level) {
 }
 
 void main() {
-  group('LUGHZ global catalogue — 1,000 stages', () {
-    test('has exactly 20 worlds and 1,000 unique stable stage IDs', () {
-      expect(worlds.length, 20);
-      expect(levels.length, 1000);
-      expect(levels.map((level) => level.id).toSet().length, 1000);
+  group('LUGHZ global catalogue — 5,000 standard stages', () {
+    test('has exactly 50 worlds and 5,000 unique stable stage IDs', () {
+      expect(worlds.length, 50);
+      expect(levels.length, 5000);
+      expect(levels.map((level) => level.id).toSet().length, 5000);
       expect(worlds.map((world) => world.id).toSet(),
-          {for (var id = 1; id <= 20; id++) id});
+          {for (var id = 1; id <= 50; id++) id});
     });
 
-    test('every world has 50 numbered stages without gaps', () {
+    test('every world has 100 standard stages without changing original slots', () {
       for (final world in worlds) {
         final stages = levelsForWorld(world.id);
-        expect(world.levelCount, 50, reason: world.name);
-        expect(stages.length, 50, reason: world.name);
+        expect(world.levelCount, 100, reason: world.name);
+        expect(stages.length, 100, reason: world.name);
+        final expectedNumbers = world.id <= 20
+            ? <int>{...List<int>.generate(50, (i) => i + 1), ...List<int>.generate(50, (i) => i + 56)}
+            : <int>{for (var number = 1; number <= 100; number++) number};
         expect(stages.map((stage) => stage.number).toSet(),
-            {for (var number = 1; number <= 50; number++) number},
-            reason: world.name);
+            expectedNumbers, reason: world.name);
+      }
+    });
+
+    test('adds exactly 4,000 levels with balanced modes and difficulty per world', () {
+      expect(generatedCatalogue5000Additions.length, 4000);
+      expect(generatedCatalogue5000Additions.map((stage) => stage.id).toSet().length, 4000);
+      for (final world in worlds) {
+        final added = generatedCatalogue5000Additions.where((stage) => stage.world == world.id).toList();
+        expect(added.length, world.id <= 20 ? 50 : 100, reason: world.name);
+        final modeCounts = <PuzzleType, int>{};
+        for (final stage in added) {
+          modeCounts.update(stage.type, (count) => count + 1, ifAbsent: () => 1);
+        }
+        expect(modeCounts.keys.toSet(), activePuzzleTypes, reason: world.name);
+        final counts = modeCounts.values;
+        expect(counts.reduce((a, b) => a > b ? a : b) - counts.reduce((a, b) => a < b ? a : b), lessThanOrEqualTo(1), reason: world.name);
+        final difficultyCounts = <int, int>{for (var d = 1; d <= 5; d++) d: added.where((s) => s.difficulty == d).length};
+        expect(difficultyCounts, {for (var d = 1; d <= 5; d++) d: world.id <= 20 ? 10 : 20}, reason: world.name);
+      }
+    });
+
+    test('keeps every pre-existing stage ID and stage number intact', () {
+      final addedIds = generatedCatalogue5000Additions.map((stage) => stage.id).toSet();
+      final baseIds = levels.where((stage) => !addedIds.contains(stage.id)).map((stage) => stage.id).toSet();
+      expect(baseIds.length, 1000);
+      expect(baseIds.intersection(addedIds), isEmpty);
+      for (var world = 1; world <= 20; world++) {
+        final original = levels.where((stage) => stage.world == world && stage.number <= 50).toList();
+        expect(original.map((stage) => stage.number).toSet(),
+            {for (var number = 1; number <= 50; number++) number});
       }
     });
 
@@ -63,8 +96,8 @@ void main() {
     test('World 16 difficulty progresses from beginner to hard without changing stage IDs', () {
       final stages = levelsForWorld(16)
         ..sort((a, b) => a.number.compareTo(b.number));
-      expect(stages.length, 50);
-      for (final stage in stages) {
+      expect(stages.length, 100);
+      for (final stage in stages.where((stage) => stage.number <= 50)) {
         final expected = 1 + ((stage.number - 1) ~/ 10);
         expect(stage.difficulty, expected, reason: stage.id);
       }
