@@ -20,12 +20,9 @@ void main() {
       levels.where((level) => bundledCrosswordStageIds.contains(level.id)).length,
       bundledPictureCrosswordLevels.length,
     );
-    // Every world has 50 main stages and five optional crossword challenges.
-    // World 20 therefore contains 55 stages in the current bundled catalogue.
-    expect(
-      levelsForWorld(20).length,
-      50 + bundledPictureCrosswordLevels.where((level) => level.world == 20).length,
-    );
+    // Every old world now has 50 original stages, five preserved crosswords,
+    // and 45 additions. New worlds contain 100 stages each.
+    expect(levelsForWorld(20), hasLength(100));
   });
 
   test('nextPlayableLevel always returns a level', () {
