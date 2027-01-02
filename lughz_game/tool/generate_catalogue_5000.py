@@ -439,8 +439,9 @@ def make_relation_5000(world, number, typ, seed):
         pairs=[{'left':left,'right':right} for left,right in pairset]
         pairs=base.stable_shuffle(pairs,seed + world * 31 + number * 17)
         answer='|'.join(f'{pair["left"]}={pair["right"]}' for pair in pairs)
+        pair_labels='، '.join(pair['left'] for pair in pairs)
         return dict(type=typ,title='شبكة العلاقات',
-                    clue='صل كل عنصر في العمود الأول بوصفه أو وظيفته الصحيحة في العمود الثاني.',
+                    clue='صل كل عنصر بوصفه المناسب في هذه المجموعة: ' + pair_labels + '.',
                     emoji='🌉',letters=[],answer=answer,
                     hint='ابدأ بالأزواج التي لا تحتمل إلا وصفاً واحداً واضحاً.',
                     second='قارن وظيفة كل عنصر بالوصف، ولا تستخدم الوصف نفسه لأكثر من عنصر.',
@@ -461,6 +462,7 @@ def make_relation_5000(world, number, typ, seed):
         items, clue = base.ORDER_SETS[index % len(base.ORDER_SETS)]
         items=list(items)
         answer='|'.join(items)
+        clue = clue + ' العناصر: ' + '، '.join(items) + '.'
         return dict(type=typ,title='ترتيب الخطوات',clue=clue,emoji='📶',
                     letters=[],answer=answer,
                     hint='حدّد نقطة البداية أولاً ثم اتبع الاعتماد الطبيعي بين كل مرحلة والتي تليها.',
@@ -630,7 +632,7 @@ EXTRA_PROVERBS_DIVERSITY = [
  ('في التأني ...','السلامة','التروي يساعد على تجنب الأخطاء.'),
  ('أهل مكة أدرى بشعاب ...','ها','أهل المكان أعرف بتفاصيله.'),
  ('ما كل ما يلمع ...','ذهباً','المظهر لا يثبت حقيقة الشيء.'),
- ('لسانك حصانك إن صنته صانك وإن ...','خانك','المثل يذكّر بأثر الكلام في صاحبه.'),
+ ('في الحركة ...','بركة','المثل يشجع على النشاط والعمل.'),
  ('ما حك جلدك مثل ...','ظفرك','اعتمد على نفسك فيما تستطيع.'),
  ('العلم نور والجهل ...','ظلام','المثل يقابل المعرفة بالجهل.'),
  ('من تعلم لغة قوم أمن ...','مكرهم','فهم اللغة يعين على فهم الناس والتعامل معهم.'),
