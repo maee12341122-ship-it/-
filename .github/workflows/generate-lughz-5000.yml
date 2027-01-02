@@ -3,7 +3,7 @@ name: Generate LUGHZ 5,000-stage expansion
 on:
   push:
     branches:
-      - fix/lughz-5000-supabase-migration-batches-2027-01-02
+      - fix/lughz-5000-question-bank-diversity-2027-01-02
     paths:
       - "lughz_game/tool/generate_catalogue_5000.py"
       - ".github/workflows/generate-lughz-5000.yml"
@@ -25,7 +25,7 @@ jobs:
       - name: Checkout expansion branch
         uses: actions/checkout@v4
         with:
-          ref: fix/lughz-5000-supabase-migration-batches-2027-01-02
+          ref: fix/lughz-5000-question-bank-diversity-2027-01-02
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -109,6 +109,12 @@ jobs:
           ]
           stage_sql = [path.read_text(encoding="utf-8") for path in stage_paths]
           combined_stage_sql = "\n".join(stage_sql)
+          refresh_paths = [
+              Path(f"supabase/migrations/{version:03d}_refresh_new_catalogue_content_part_{part:02d}.sql")
+              for part, version in enumerate(range(35, 39), start=1)
+          ]
+          refresh_sql = [path.read_text(encoding="utf-8") for path in refresh_paths]
+          combined_refresh_sql = "\n".join(refresh_sql)
           csv_rows = list(csv.DictReader(Path("docs/CATALOGUE_5000_ADDITIONS.csv").open(encoding="utf-8-sig")))
 
           dart_ids = re.findall(r"""^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", dart, re.M)
@@ -137,10 +143,65 @@ jobs:
               assert "update public.levels" not in batch.lower(), path.name
               assert "update public.worlds" not in batch.lower(), path.name
               assert "wallet_ledger" not in batch and "player_progress" not in batch, path.name
+          refresh_ids = re.findall(r"\('W\d{2}L\d{2,3}',\s*\d+,\s*\d+,", combined_refresh_sql)
+          assert len(refresh_ids) == len(set(refresh_ids)) == 3900
+          for path, batch in zip(refresh_paths, refresh_sql):
+              assert path.stat().st_size < 900_000, (path.name, path.stat().st_size)
+              assert re.search(r"(?im)^begin\s*;", batch), path.name
+              assert re.search(r"(?im)^commit\s*;", batch), path.name
+              assert "join public.player_progress" in batch, path.name
+              assert "join public.wallet_ledger" in batch, path.name
+              assert "update public.levels" in batch and "update private.level_answers" in batch, path.name
+              assert "is_live_managed=false" in batch, path.name
+              assert "delete from" not in batch.lower(), path.name
+              assert "update public.player_progress" not in batch.lower(), path.name
+              assert "update public.wallets" not in batch.lower(), path.name
+              assert "update public.wallet_ledger" not in batch.lower(), path.name
+
+          prompt_minimums = {
+              "pictureWord": 190, "letterGrid": 190, "crossword": 190,
+              "treasure": 190, "password": 190, "proverb": 70,
+              "visualPattern": 180, "quickChoice": 75, "logicRiddle": 180,
+              "oddOneOut": 75, "pictureLogic": 70, "connectPairs": 180,
+              "commonLink": 75, "multiSelect": 75, "sequenceOrder": 75,
+          }
+          prompt_counts = {}
+          for mode, minimum in prompt_minimums.items():
+              prompt_counts[mode] = len({
+                  re.sub(r"^\d{2}/\d{2,3} — ", "", stage["clue"]).strip()
+                  for stage in stages if stage["type"] == mode
+              })
+              assert prompt_counts[mode] >= minimum, (mode, prompt_counts[mode], minimum)
+
+          memory_decks = {
+              tuple(stage["memoryCards"]) for stage in stages if stage["type"] == "memoryMatch"
+          }
+          maze_layouts = {
+              (stage["mazeRows"], stage["mazeCols"], stage["mazeStart"], stage["mazeEnd"],
+               tuple(stage["mazeBlocked"]))
+              for stage in stages if stage["type"] == "mazePath"
+          }
+          pair_configs = {
+              tuple(sorted((pair["left"], pair["right"]) for pair in stage["pairs"]))
+              for stage in stages if stage["type"] == "connectPairs"
+          }
+          assert len(memory_decks) >= 200, len(memory_decks)
+          assert len(maze_layouts) >= 200, len(maze_layouts)
+          assert len(pair_configs) >= 55, len(pair_configs)
+
+          expansion_source = Path("tool/generate_catalogue_5000.py").read_text(encoding="utf-8")
+          assert "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_source
+          assert "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_63)" in expansion_source
+          assert "catalogue_stage_rank(world, number)" in expansion_source
+          assert "def catalogue_stage_slot(world, number)" in expansion_source
+          assert "if not path.exists()" in expansion_source
+
           assert "accepted_answer" not in world_sql
           print("PASS: 3,900 unique additions, 50 worlds, 17 balanced modes, 5 balanced difficulties.")
-          print("PASS: 030 adds 30 worlds; 031-034 seed all 3,900 levels in small transactions.")
-          print("PASS: answer keys remain private; no progress, wallets or ledger are changed.")
+          print("PASS: 030 adds worlds; 031-034 seed all 3,900 stages; 035-038 refresh only new content.")
+          print("PASS: prompt diversity:", prompt_counts)
+          print("PASS: structural diversity:", {"memory_decks":len(memory_decks),"maze_layouts":len(maze_layouts),"pair_configs":len(pair_configs)})
+          print("PASS: private answer keys; existing progress, wallets and ledger remain protected.")
           PY
 
       - name: Commit generated catalogue artifacts
@@ -157,11 +218,15 @@ jobs:
             lughz_game/supabase/migrations/032_expand_catalogue_stages_to_5000_part_02.sql \
             lughz_game/supabase/migrations/033_expand_catalogue_stages_to_5000_part_03.sql \
             lughz_game/supabase/migrations/034_expand_catalogue_stages_to_5000_part_04.sql \
+            lughz_game/supabase/migrations/035_refresh_new_catalogue_content_part_01.sql \
+            lughz_game/supabase/migrations/036_refresh_new_catalogue_content_part_02.sql \
+            lughz_game/supabase/migrations/037_refresh_new_catalogue_content_part_03.sql \
+            lughz_game/supabase/migrations/038_refresh_new_catalogue_content_part_04.sql \
             lughz_game/docs/CATALOGUE_5000_ADDITIONS.csv \
             lughz_game/docs/CATALOGUE_5000_REPORT_AR.md
           if git diff --cached --quiet; then
             echo "Generated files are already up to date."
           else
             git commit -m "build(lughz): generate 3900 additive stages for 5000 total"
-            git push origin HEAD:fix/lughz-5000-supabase-migration-batches-2027-01-02
+            git push origin HEAD:fix/lughz-5000-question-bank-diversity-2027-01-02
           fi
