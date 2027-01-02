@@ -170,7 +170,7 @@ try:
            and all("wallet_ledger" not in batch and "player_progress" not in batch for batch in sql031_034)
            and "accepted_answer" not in sql030
            and "private.level_answers" not in sql030)
-    refresh_stage_ids = re.findall(r"\\('W\\d{2}L\\d{2,3}',\\s*\\d+,\\s*\\d+,", sql_refresh_text)
+    refresh_stage_ids = re.findall(r"\('W\d{2}L\d{2,3}',\s*\d+,\s*\d+,", sql_refresh_text)
     record("035-038 refresh exactly the 3,900 added prompts in bounded atomic batches",
            len(sql035_038) == 4
            and len(refresh_stage_ids) == 3900
