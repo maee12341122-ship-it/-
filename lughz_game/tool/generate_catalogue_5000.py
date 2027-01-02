@@ -17,7 +17,12 @@ SQL_STAGE_OUTS = [
     MIGRATIONS / f"{version:03d}_expand_catalogue_stages_to_5000_part_{part:02d}.sql"
     for part, version in enumerate(range(31, 35), start=1)
 ]
+SQL_REFRESH_OUTS = [
+    MIGRATIONS / f"{version:03d}_refresh_new_catalogue_content_part_{part:02d}.sql"
+    for part, version in enumerate(range(35, 39), start=1)
+]
 STAGES_PER_MIGRATION = 1000
+REFRESH_STAGES_PER_MIGRATION = 1000
 MAX_MIGRATION_BYTES = 900_000
 INDEX_OUT = DOCS / "CATALOGUE_5000_ADDITIONS.csv"
 REPORT_OUT = DOCS / "CATALOGUE_5000_REPORT_AR.md"
@@ -928,6 +933,124 @@ def migration_stage_sql(stages, part_number, total_parts):
         )
     return query
 
+
+def migration_refresh_stage_sql(stages, part_number, total_parts):
+    """Refresh content for the 3,900 newly added stages only.
+
+    Existing 1,100 legacy records are outside the allowed slot predicate.
+    A guard aborts if even one new stage has player progress or a wallet event.
+    """
+    if not stages:
+        raise SystemExit("A content refresh batch cannot be empty.")
+    lines = [
+        f"-- LUGHZ {34 + part_number:03d}: refresh new-stage question content batch {part_number}/{total_parts}.",
+        "-- Updates only new stage slots 56..100 in worlds 1..20 and 1..100 in worlds 21..50.",
+        "-- Aborts if a target stage has progress or a wallet ledger reference.",
+        "-- Accepted answers remain in private.level_answers; public payloads contain no answer key.",
+        "begin;",
+        "",
+        "create temporary table _lughz_5000_refresh_seed (",
+        "  id text primary key, world_id integer not null, level_number integer not null,",
+        "  clue text not null, public_payload jsonb not null,",
+        "  hint_first text not null, hint_second text not null,",
+        "  accepted_answer text not null, unique(world_id, level_number)",
+        ") on commit drop;",
+        "",
+        "insert into _lughz_5000_refresh_seed values",
+    ]
+    rows = []
+    for stage in stages:
+        values = [
+            sqlq(stage["id"]), str(stage["world"]), str(stage["number"]),
+            sqlq(stage["clue"]), jsonq(base.payload_for_sql(stage)),
+            sqlq(stage["hint"]), sqlq(stage["second"]), sqlq(stage["answer"]),
+        ]
+        rows.append("(" + ",".join(values) + ")")
+    lines += [",\n".join(rows) + ";", "",
+        "do $",
+        "declare v_stage_count integer; v_answer_count integer; v_missing_answers integer;",
+        "begin",
+        "  if exists (",
+        "    select 1 from _lughz_5000_refresh_seed s",
+        "    where not (",
+        "      (s.world_id between 1 and 20 and s.level_number between 56 and 100)",
+        "      or (s.world_id between 21 and 50 and s.level_number between 1 and 100)",
+        "    )",
+        "  ) then",
+        "    raise exception 'LUGHZ refresh stopped: seed includes a legacy or out-of-range stage.';",
+        "  end if;",
+        "  if exists (",
+        "    select 1 from _lughz_5000_refresh_seed s",
+        "    left join public.levels l on l.id=s.id",
+        "      and l.world_id=s.world_id and l.level_number=s.level_number",
+        "      and l.is_published and l.is_live_managed=false",
+        "    where l.id is null",
+        "  ) then",
+        "    raise exception 'LUGHZ refresh stopped: a target stage is missing, unpublished, managed, or has a changed ID/slot.';",
+        "  end if;",
+        "  if exists (",
+        "    select 1 from _lughz_5000_refresh_seed s",
+        "    join public.player_progress p on p.level_id=s.id",
+        "  ) then",
+        "    raise exception 'LUGHZ refresh stopped: at least one new stage has player progress; no stage content was changed.';",
+        "  end if;",
+        "  if exists (",
+        "    select 1 from _lughz_5000_refresh_seed s",
+        "    join public.wallet_ledger w on w.reference_id=s.id",
+        "  ) then",
+        "    raise exception 'LUGHZ refresh stopped: at least one new stage has a wallet ledger event; no stage content was changed.';",
+        "  end if;",
+        "  select count(*) into v_missing_answers",
+        "  from _lughz_5000_refresh_seed s",
+        "  left join private.level_answers a on a.level_id=s.id",
+        "  where a.level_id is null;",
+        "  if v_missing_answers <> 0 then",
+        "    raise exception 'LUGHZ refresh stopped: % target stages are missing private answer rows.',v_missing_answers;",
+        "  end if;",
+        "end $;",
+        "",
+        "update public.levels l",
+        "set clue=s.clue, public_payload=s.public_payload,",
+        "    hint_first=s.hint_first, hint_second=s.hint_second",
+        "from _lughz_5000_refresh_seed s",
+        "where l.id=s.id and l.world_id=s.world_id and l.level_number=s.level_number",
+        "  and l.is_published and l.is_live_managed=false",
+        "  and ((l.world_id between 1 and 20 and l.level_number between 56 and 100)",
+        "       or (l.world_id between 21 and 50 and l.level_number between 1 and 100));",
+        "",
+        "get diagnostics v_stage_count = row_count;",
+        "",
+        "update private.level_answers a",
+        "set accepted_answers=array[s.accepted_answer]::text[]",
+        "from _lughz_5000_refresh_seed s",
+        "where a.level_id=s.id;",
+        "",
+        "get diagnostics v_answer_count = row_count;",
+        "",
+        "do $",
+        "declare v_missing_payload_keys integer;",
+        "begin",
+        "  select count(*) into v_missing_payload_keys",
+        "  from public.levels l join _lughz_5000_refresh_seed s on s.id=l.id",
+        "  where l.public_payload ?| array['answer','accepted_answer','correct','correctChoice','correctIndexes','solution','route'];",
+        "  if v_missing_payload_keys <> 0 then",
+        "    raise exception 'LUGHZ refresh failed: public answer keys were detected in % payloads.',v_missing_payload_keys;",
+        "  end if;",
+        "end $;",
+        "",
+        "commit;",
+    ]
+    query = "\n".join(lines) + "\n"
+    # The row count is checked by static preflight and by SQL's exact seed guards.
+    if len(query.encode("utf-8")) >= MAX_MIGRATION_BYTES:
+        raise SystemExit(
+            f"Content refresh batch {part_number} exceeds the safe Supabase migration size limit."
+        )
+    # SQL DO blocks above validate security and references; assert fixed-size batch generation here.
+    if len(stages) > REFRESH_STAGES_PER_MIGRATION:
+        raise SystemExit("Refresh batch exceeds the configured row limit.")
+    return query
+
 def main():
     stages = generate_stages()
     DART_OUT.write_text(
@@ -936,7 +1059,10 @@ def main():
         "import 'models.dart';\n\nfinal generatedCatalogue5000Additions = <PuzzleLevel>[\n"
         + "\n".join(base.dart_level(s) for s in stages) + "\n];\n", encoding='utf-8')
     WORLD_OUT.write_text(dart_worlds(), encoding='utf-8')
-    SQL_WORLD_OUT.write_text(migration_world_sql(), encoding='utf-8')
+    # Historical migrations 030-034 have already been applied in production.
+    # Never rewrite them from a later content-bank refinement.
+    if not SQL_WORLD_OUT.exists():
+        SQL_WORLD_OUT.write_text(migration_world_sql(), encoding='utf-8')
     stage_batches = [
         stages[index:index + STAGES_PER_MIGRATION]
         for index in range(0, len(stages), STAGES_PER_MIGRATION)
@@ -946,8 +1072,22 @@ def main():
             f"Expected {len(SQL_STAGE_OUTS)} bounded stage migrations, got {len(stage_batches)}"
         )
     for index, (path, batch) in enumerate(zip(SQL_STAGE_OUTS, stage_batches), start=1):
+        if not path.exists():
+            path.write_text(
+                migration_stage_sql(batch, index, len(stage_batches)),
+                encoding='utf-8'
+            )
+    refresh_batches = [
+        stages[index:index + REFRESH_STAGES_PER_MIGRATION]
+        for index in range(0, len(stages), REFRESH_STAGES_PER_MIGRATION)
+    ]
+    if len(refresh_batches) != len(SQL_REFRESH_OUTS):
+        raise SystemExit(
+            f"Expected {len(SQL_REFRESH_OUTS)} bounded refresh migrations, got {len(refresh_batches)}"
+        )
+    for index, (path, batch) in enumerate(zip(SQL_REFRESH_OUTS, refresh_batches), start=1):
         path.write_text(
-            migration_stage_sql(batch, index, len(stage_batches)),
+            migration_refresh_stage_sql(batch, index, len(refresh_batches)),
             encoding='utf-8'
         )
     DOCS.mkdir(parents=True, exist_ok=True)
