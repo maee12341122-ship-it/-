@@ -96,7 +96,7 @@ jobs:
           sql = Path("supabase/migrations/030_expand_catalogue_to_5000.sql").read_text(encoding="utf-8")
           csv_rows = list(csv.DictReader(Path("docs/CATALOGUE_5000_ADDITIONS.csv").open(encoding="utf-8-sig")))
 
-          dart_ids = re.findall(r"^\s*id:\s*'(W\d{2}L\d{2,3})'", dart, re.M)
+          dart_ids = re.findall(r"""^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", dart, re.M)
           sql_ids = re.findall(r"\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+", sql)
           assert len(dart_ids) == len(set(dart_ids)) == 3900
           assert len(sql_ids) == len(set(sql_ids)) == 3900
