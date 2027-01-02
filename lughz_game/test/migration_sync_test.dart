@@ -36,6 +36,7 @@ void main() {
       '007_catalogue_1000.sql',
       '014_remove_math_challenges.sql',
       '015_catalogue_content_sync.sql',
+      '030_expand_catalogue_to_5000.sql',
     ]) {
       sql.write(File('supabase/migrations/$name').readAsStringSync());
     }
