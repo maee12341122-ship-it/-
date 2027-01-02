@@ -1109,6 +1109,12 @@ def main():
             writer.writerow([s['world'],s['number'],s['id'],base.DB_TYPE[s['type']],s['difficulty'],s['title'],'إضافة جديدة'])
     mode_counts = Counter(base.DB_TYPE[s['type']] for s in stages)
     difficulty_counts = Counter(s['difficulty'] for s in stages)
+    prompt_diversity = {}
+    for mode in ('quickChoice', 'pictureLogic', 'proverb'):
+        prompt_diversity[mode] = len({
+            re.sub(r"^\\d{2}/\\d{2,3} — ", "", stage['clue']).strip()
+            for stage in stages if stage['type'] == mode
+        })
     lines = [
         "# توسعة LUGHZ إلى 5,000 مرحلة","",
         "**الإضافة:** 3,900 مرحلة جديدة فوق 1,000 مرحلة أساسية و100 شبكة كلمات متقاطعة اختيارية موجودة.",
@@ -1117,6 +1123,8 @@ def main():
         "**التوافق:** لا يعاد ترقيم أي معرف قديم ولا يتغير أي تقدم أو محفظة. المسارات الإضافية في العوالم 1–20 لا تعطل الانتقال التلقائي بين العوالم.",
         "**الأنماط:** توزع الإضافات على الأنماط النشطة الـ17 بفارق لا يتجاوز مرحلة واحدة إجمالاً، وكل عالم يحتوي كل نمط بتوزيع متوازن.",
         "**الصعوبة:** الإضافات في كل عالم قديم تتوزع 9 مراحل لكل درجة؛ وكل عالم جديد يتوزع 20 مرحلة لكل درجة.",
+        "**التنويع النصي:** بنك الاختيار السريع ومشاهد الاستنتاج أصبح أكبر، ويقيس التقرير عدد المطالبات الفريدة بعد إزالة بادئة رقم المرحلة.",
+        f"**المطالبات الفريدة:** اختيار سريع {prompt_diversity['quickChoice']}، قراءة مشهد {prompt_diversity['pictureLogic']}، أمثال {prompt_diversity['proverb']}.",
         "**الأمان:** الإجابات وخرائط الربط والفهارس الصحيحة تبقى في private.level_answers سحابياً؛ لا تكتب في public_payload.",
         "**الأوفلاين:** تضاف المراحل إلى ملف Dart المحلي، مع نفس محرك الألغاز الحالي.","",
         "## توزيع الأنماط في الإضافات الـ3,900","","| النمط | عدد الإضافات |","|---|---:|"]
@@ -1126,7 +1134,14 @@ def main():
     for difficulty,count in sorted(difficulty_counts.items()):
         lines.append(f"| {difficulty} | {count} |")
     lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL100 (45 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_worlds_to_5000.sql: إضافة العوالم الـ30 الجديدة.",
-        "- 031–034_expand_catalogue_stages_to_5000_part_*.sql: إضافة المراحل على أربع دفعات مستقلة صغيرة، مع حفظ مفاتيح الإجابات في private.level_answers.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","تتكون التوسعة من خمسة ترحيلات صغيرة بالترتيب 030 ثم 031–034 لتبقى كل دفعة دون حد Supabase. كل دفعة معاملة مستقلة قابلة لإعادة التشغيل، وتتحقق من عدم وجود تعارض في خانات المراحل. لا تعدّل الترحيلات السجلات القديمة أو تقدم اللاعبين أو المحافظ أو سجل العملات."]
+        "- 031–034_expand_catalogue_stages_to_5000_part_*.sql: إدخال المراحل الجديدة على أربع دفعات أولية.",
+        "- 035–038_refresh_new_catalogue_content_part_*.sql: تحسين نصوص وأسئلة الإضافات فقط، مع حارس يوقف التعديل إن وُجد تقدم لاعب أو مرجع عملات.",
+        "- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.",
+        "- CATALOGUE_5000_REPORT_AR.md: تقرير الأعداد والتوزيع والتنويع.",
+        "",
+        "## ملاحظة تشغيل",
+        "",
+        "الترحيلات 030–034 سبق تطبيقها لإضافة العوالم والمراحل. الترحيلات 035–038 لا تضيف مراحل جديدة؛ بل تحدّث محتوى المراحل الـ3,900 المضافة فقط. تعمل ضمن معاملات مستقلة، وتتحقق من عدم وجود سجلات تقدم أو أحداث محفظة قبل التعديل، وتكتب مفاتيح الحلول في private.level_answers فقط. لا تلمس المراحل الـ1,100 القديمة أو بيانات اللاعبين."]
     REPORT_OUT.write_text("\n".join(lines) + "\n", encoding='utf-8')
     print(f"Generated {len(stages)} additive stages; packaged catalogue target including 100 optional crosswords = 5,000.")
     print("Mode counts:", dict(mode_counts))
