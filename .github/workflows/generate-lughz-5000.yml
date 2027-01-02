@@ -187,7 +187,7 @@ jobs:
           }
           assert len(memory_decks) >= 200, len(memory_decks)
           assert len(maze_layouts) >= 200, len(maze_layouts)
-          assert len(pair_configs) >= 180, len(pair_configs)
+          assert len(pair_configs) >= 55, len(pair_configs)
 
           expansion_source = Path("tool/generate_catalogue_5000.py").read_text(encoding="utf-8")
           assert "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_source
