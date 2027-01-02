@@ -64,6 +64,11 @@ try:
         for part, version in enumerate(range(31, 35), start=1)
     ]
     sql_stage_batches = "\n".join(sql031_034)
+    sql035_038 = [
+        read(f"supabase/migrations/{version:03d}_refresh_new_catalogue_content_part_{part:02d}.sql")
+        for part, version in enumerate(range(35, 39), start=1)
+    ]
+    sql_refresh_text = "\n".join(sql035_038)
     expansion_script = read("tool/generate_catalogue_5000.py")
     expansion_dart = read("lib/src/generated_catalogue_5000_additions.dart")
     expansion_worlds = read("lib/src/content_expansion_worlds.dart")
@@ -165,6 +170,32 @@ try:
            and all("wallet_ledger" not in batch and "player_progress" not in batch for batch in sql031_034)
            and "accepted_answer" not in sql030
            and "private.level_answers" not in sql030)
+    refresh_stage_ids = re.findall(r"\\('W\\d{2}L\\d{2,3}',\\s*\\d+,\\s*\\d+,", sql_refresh_text)
+    record("035-038 refresh exactly the 3,900 added prompts in bounded atomic batches",
+           len(sql035_038) == 4
+           and len(refresh_stage_ids) == 3900
+           and len(set(refresh_stage_ids)) == 3900
+           and all(transaction_ok(batch) for batch in sql035_038)
+           and all((ROOT / f"supabase/migrations/{version:03d}_refresh_new_catalogue_content_part_{part:02d}.sql").stat().st_size < 900_000
+                   for part, version in enumerate(range(35, 39), start=1)))
+    record("035-038 abort on progress or wallet activity and update only new-stage content",
+           all("join public.player_progress" in batch for batch in sql035_038)
+           and all("join public.wallet_ledger" in batch for batch in sql035_038)
+           and all("update public.levels" in batch and "update private.level_answers" in batch for batch in sql035_038)
+           and all("is_live_managed=false" in batch for batch in sql035_038)
+           and all("world_id between 1 and 20 and s.level_number between 56 and 100" in batch for batch in sql035_038)
+           and all("world_id between 21 and 50 and s.level_number between 1 and 100" in batch for batch in sql035_038)
+           and all("update public.player_progress" not in batch.lower()
+                   and "update public.wallets" not in batch.lower()
+                   and "update public.wallet_ledger" not in batch.lower()
+                   and "delete from" not in batch.lower() for batch in sql035_038)
+           and all("public_payload ?|" in batch for batch in sql035_038))
+    record("5000-stage generator enforces meaningful question-bank diversity",
+           "QUICK_CASES.extend(build_extra_quick_cases_50())" in expansion_script
+           and "PICTURE_CASES.extend(EXTRA_PICTURE_CASES_50)" in expansion_script
+           and '"quickChoice": 75' in expansion_script
+           and '"pictureLogic": 70' in expansion_script
+           and '"proverb": 70' in expansion_script)
     dart_stage_ids = re.findall(r"""(?m)^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", expansion_dart)
     record("local offline bundle contains 3,900 unique generated stage IDs",
            len(dart_stage_ids) == 3900
@@ -214,8 +245,8 @@ try:
     record("local and remote stage headers show the new progression sequence",
            "levelSequenceNumber(level)" in puzzle_screen
            and "levelSequenceNumber(level)" in remote_puzzle_screen)
-    record("README and build guide document the migration sequence through 034",
-           "001" in readme and "034" in readme and "034" in build_guide)
+    record("README and build guide document the migration sequence through 038",
+           "001" in readme and "038" in readme and "038" in build_guide)
     record("Flutter gitignore is at the project root and excludes local configuration",
            (ROOT / ".gitignore").is_file()
            and "android/local.properties" in gitignore
