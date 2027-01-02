@@ -132,7 +132,6 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
     if (question == null || _busy || _completed) return;
     final mode = _interactionMode(question);
     final isChoice = question.type == 'multiple_choice';
-    final isTrueFalse = question.type == 'true_false';
     final isMatching = mode == 'matching';
     final isSequence = mode == 'sequence' || mode == 'word_order';
     final typed = _answer.text.trim();
@@ -142,27 +141,29 @@ class _UqiPuzzleScreenState extends State<UqiPuzzleScreen> {
       return;
     }
 
-    String? response = typed;
+    var response = typed;
     if (isMatching) {
-      response = UqiInteractionInput.matchingAnswer(
+      final matchingResponse = UqiInteractionInput.matchingAnswer(
         leftItems: _matchingLeftItems,
         rightItems: _matchingRightItems,
         selections: _matchingSelections,
       );
-      if (response == null) {
+      if (matchingResponse == null) {
         setState(() => _feedback =
             'أكمل كل المطابقات، واستخدم كل عنصر في الجهة اليمنى مرة واحدة.');
         return;
       }
+      response = matchingResponse;
     } else if (isSequence) {
-      response = UqiInteractionInput.sequenceAnswer(_sequenceItems);
-      if (response == null) {
+      final sequenceResponse = UqiInteractionInput.sequenceAnswer(_sequenceItems);
+      if (sequenceResponse == null) {
         setState(() => _feedback = 'تعذر قراءة ترتيب العناصر. أعد تحميل المرحلة.');
         return;
       }
+      response = sequenceResponse;
     }
 
-    if (!isChoice && (response == null || response.trim().isEmpty)) {
+    if (!isChoice && response.trim().isEmpty) {
       setState(() => _feedback = 'اكتب إجابتك أولاً.');
       return;
     }
