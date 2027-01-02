@@ -151,7 +151,7 @@ try:
            and "update public.worlds" not in sql030.lower()
            and "wallet_ledger" not in sql030
            and "player_progress" not in sql030)
-    dart_stage_ids = re.findall(r"(?m)^\s*id:\s*'(W\d{2}L\d{2,3})'", expansion_dart)
+    dart_stage_ids = re.findall(r"""(?m)^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", expansion_dart)
     record("local offline bundle contains 3,900 unique generated stage IDs",
            len(dart_stage_ids) == 3900
            and len(set(dart_stage_ids)) == 3900
