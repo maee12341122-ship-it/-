@@ -1,6 +1,6 @@
 workflows:
   lughz_android:
-    name: LUGHZ Android 2027.01.02+2027010202
+    name: LUGHZ Android 2027.01.02+2027010203
     max_build_duration: 60
     instance_type: mac_mini_m2
     working_directory: lughz_game
@@ -69,7 +69,7 @@ workflows:
           test -f android/app/build.gradle
           test -f android/gradle/wrapper/gradle-wrapper.properties
 
-          grep -Fx 'version: 2027.01.02+2027010202' pubspec.yaml || {
+          grep -Fx 'version: 2027.01.02+2027010203' pubspec.yaml || {
             echo "ERROR: Unexpected Flutter release version in pubspec.yaml."
             exit 1
           }
