@@ -625,10 +625,14 @@ bool isOptionalExpansionStage(PuzzleLevel level) =>
 bool isWorldUnlocked(int worldId, Set<String> completedIds) {
   final prerequisite = prerequisiteWorldId(worldId);
   if (prerequisite == null) return true;
-  final previous = levelsForWorld(prerequisite).where((level) {
-    if (prerequisite <= 20) return level.number <= 50;
-    return !isWorldCrosswordBonus(level) && !isOptionalExpansionStage(level);
-  }).toList();
+  final allPreviousLevels = levelsForWorld(prerequisite);
+  final previous = prerequisite <= 20
+      ? allPreviousLevels.where((level) => level.number <= 50).toList()
+      : allPreviousLevels
+          .where((level) =>
+              !isWorldCrosswordBonus(level) &&
+              !isOptionalExpansionStage(level))
+          .toList();
   return previous.isNotEmpty &&
       previous.every((level) => completedIds.contains(level.id));
 }
@@ -673,11 +677,20 @@ PuzzleLevel nextPlayableLevel(Set<String> completedIds) {
       }
     }
   }
-  // Once the full standard journey is complete, offer the first unfinished
-  // optional crossword instead of returning the last (possibly completed) ID.
+  // Once the main journey is complete, offer bundled optional crosswords.
   for (final world in worlds) {
     for (final level in levelsForWorld(world.id)) {
       if (!isWorldCrosswordBonus(level)) continue;
+      if (!completedIds.contains(level.id) &&
+          isLevelUnlocked(level, completedIds)) {
+        return level;
+      }
+    }
+  }
+  // After the optional crosswords, offer the additional side-route stages.
+  for (final world in worlds) {
+    for (final level in levelsForWorld(world.id)) {
+      if (!isOptionalExpansionStage(level)) continue;
       if (!completedIds.contains(level.id) &&
           isLevelUnlocked(level, completedIds)) {
         return level;
