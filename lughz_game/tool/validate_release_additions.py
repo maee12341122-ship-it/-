@@ -63,7 +63,7 @@ try:
         read(f"supabase/migrations/{version:03d}_expand_catalogue_stages_to_5000_part_{part:02d}.sql")
         for part, version in enumerate(range(31, 35), start=1)
     ]
-    sql_stage_batches = "\\n".join(sql031_034)
+    sql_stage_batches = "\n".join(sql031_034)
     expansion_script = read("tool/generate_catalogue_5000.py")
     expansion_dart = read("lib/src/generated_catalogue_5000_additions.dart")
     expansion_worlds = read("lib/src/content_expansion_worlds.dart")
@@ -139,8 +139,8 @@ try:
            "delete from" not in sql029.lower()
            and not re.search(r"(?im)^\s*set\s+(id|level_number)\s*=", sql029))
     world_seed_030 = sql030.split("insert into _lughz_5000_world_seed values", 1)[-1].split(";", 1)[0]
-    world_ids_030 = re.findall(r"\\((2[1-9]|[34][0-9]|50),", world_seed_030)
-    stage_ids_031_034 = re.findall(r"\\('W\\d{2}L\\d{2,3}',\\s*\\d+,\\s*\\d+", sql_stage_batches)
+    world_ids_030 = re.findall(r"\((2[1-9]|[34][0-9]|50),", world_seed_030)
+    stage_ids_031_034 = re.findall(r"\('W\d{2}L\d{2,3}',\s*\d+,\s*\d+", sql_stage_batches)
     record("030 adds 30 new published worlds in an additive transaction",
            transaction_ok(sql030)
            and len(world_ids_030) == 30
@@ -163,7 +163,8 @@ try:
            and all("update public.levels" not in batch.lower() for batch in sql031_034)
            and all("update public.worlds" not in batch.lower() for batch in sql031_034)
            and all("wallet_ledger" not in batch and "player_progress" not in batch for batch in sql031_034)
-           and all("accepted_answer" not in sql030 and "private.level_answers" not in sql030 for _ in [0]))
+           and "accepted_answer" not in sql030
+           and "private.level_answers" not in sql030)
     dart_stage_ids = re.findall(r"""(?m)^\s*id:\s*["'](W\d{2}L\d{2,3})["']""", expansion_dart)
     record("local offline bundle contains 3,900 unique generated stage IDs",
            len(dart_stage_ids) == 3900
@@ -179,7 +180,7 @@ try:
            and "expansionWorlds" in catalogue
            and "isOptionalExpansionStage" in catalogue
            and "if (isWorldCrosswordBonus(level)) continue;" in catalogue)
-    record("cloud refresh preserves the packaged expansion until migration 030 is published",
+    record("cloud refresh preserves the packaged expansion until migrations 030-034 are published",
            "world.id >= 21 && world.id <= 50" in remote_content
            and "isOptionalExpansionStage(level)" in remote_content
            and "level.world >= 21 && level.world <= 50" in remote_content)
