@@ -97,13 +97,13 @@ jobs:
           csv_rows = list(csv.DictReader(Path("docs/CATALOGUE_5000_ADDITIONS.csv").open(encoding="utf-8-sig")))
 
           dart_ids = re.findall(r"^\s*id:\s*'(W\d{2}L\d{2,3})'", dart, re.M)
-          sql_ids = re.findall(r"^\s*\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+", sql, re.M)
+          sql_ids = re.findall(r"\('(W\d{2}L\d{2,3})',\s*\d+,\s*\d+", sql)
           assert len(dart_ids) == len(set(dart_ids)) == 3900
           assert len(sql_ids) == len(set(sql_ids)) == 3900
           assert worlds.count("WorldInfo(") == 30
           assert len(csv_rows) == 3900
           world_seed = sql.split("insert into _lughz_5000_world_seed values",1)[1].split(";",1)[0]
-          world_ids = re.findall(r"(?m)^\s*\((2[1-9]|[34][0-9]|50),", world_seed)
+          world_ids = re.findall(r"\((2[1-9]|[34][0-9]|50),", world_seed)
           assert len(world_ids) == len(set(world_ids)) == 30
           assert re.search(r"(?im)^begin\s*;", sql)
           assert re.search(r"(?im)^commit\s*;", sql)
