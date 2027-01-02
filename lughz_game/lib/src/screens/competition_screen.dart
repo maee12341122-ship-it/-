@@ -463,9 +463,11 @@ class _CompetitionScreenState extends State<CompetitionScreen> {
     required Object? rank,
   }) async {
     final position = rank == null ? 'لم يُسجل بعد' : '#$rank';
-    final invite = 'أنا في $league في ساحة التنافس بلعبة عالم العبقري!\n'
+    final invite = 'أتحدّاك في عالم العبقري! 🏆\n'
+        'دوري الحالي: $league\n'
         'نقاطي: $points • مركزي: $position\n'
-        'افتح اللعبة وادخل ساحة التنافس، وأرسل لي تحدياً.';
+        'افتح عالم العبقري > ساحة التنافس > المنافسون، وابحث عن اسمي ثم أضفني صديقاً.\n'
+        'بعد قبول الطلب أرسل لي تحدي مباراة، وسنلعبها بنتيجة يتحقق منها الخادم.';
     await Clipboard.setData(ClipboardData(text: invite));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
