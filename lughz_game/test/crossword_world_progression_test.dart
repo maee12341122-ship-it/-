@@ -57,8 +57,8 @@ void main() {
     for (final world in worlds) {
       expect(
         levelsForWorld(world.id).where(isWorldCrosswordBonus),
-        hasLength(5),
-        reason: 'world ${world.id} must expose exactly five optional picture crosswords',
+        hasLength(world.id <= 20 ? 5 : 0),
+        reason: 'legacy worlds retain five optional crosswords; new worlds do not invent bonus records',
       );
     }
   });
