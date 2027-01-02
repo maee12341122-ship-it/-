@@ -41,6 +41,10 @@ void main() {
       '032_expand_catalogue_stages_to_5000_part_02.sql',
       '033_expand_catalogue_stages_to_5000_part_03.sql',
       '034_expand_catalogue_stages_to_5000_part_04.sql',
+      '035_refresh_new_catalogue_content_part_01.sql',
+      '036_refresh_new_catalogue_content_part_02.sql',
+      '037_refresh_new_catalogue_content_part_03.sql',
+      '038_refresh_new_catalogue_content_part_04.sql',
     ]) {
       sql.write(File('supabase/migrations/$name').readAsStringSync());
     }
@@ -48,5 +52,36 @@ void main() {
     for (final level in levels) {
       expect(text.contains("'${level.id}'"), isTrue, reason: level.id);
     }
+
+  test('question-bank refresh only updates new stages and guards player data', () {
+    final names = [
+      '035_refresh_new_catalogue_content_part_01.sql',
+      '036_refresh_new_catalogue_content_part_02.sql',
+      '037_refresh_new_catalogue_content_part_03.sql',
+      '038_refresh_new_catalogue_content_part_04.sql',
+    ];
+    final migrations = names
+        .map((name) => File('supabase/migrations/$name').readAsStringSync())
+        .toList();
+    for (final sql in migrations) {
+      expect(sql, contains('join public.player_progress'));
+      expect(sql, contains('join public.wallet_ledger'));
+      expect(sql, contains('update public.levels'));
+      expect(sql, contains('update private.level_answers'));
+      expect(sql, contains('is_live_managed=false'));
+      expect(sql, contains('private.level_answers'));
+      expect(sql, contains('public_payload ?|'));
+      expect(sql, isNot(contains('update public.player_progress')));
+      expect(sql, isNot(contains('update public.wallets')));
+      expect(sql, isNot(contains('update public.wallet_ledger')));
+      expect(sql.toLowerCase(), isNot(contains('delete from')));
+    }
+    final allSql = migrations.join('\n');
+    final ids = RegExp(r"\\('(W\\d{2}L\\d{2,3})',\\s*\\d+,\\s*\\d+,")
+        .allMatches(allSql)
+        .map((match) => match.group(1)!)
+        .toSet();
+    expect(ids, hasLength(3900));
+  });
   });
 }
