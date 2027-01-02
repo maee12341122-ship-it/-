@@ -51,7 +51,13 @@ void main() {
   test('the bundled catalogue has exactly 5,000 stages and preserves all original IDs', () {
     expect(levels, hasLength(5000));
     expect(levels.map((level) => level.id).toSet(), hasLength(5000));
-    expect(levels.where((level) => level.number >= 51 && level.number <= 55), hasLength(100));
+    expect(levels.where(isWorldCrosswordBonus), hasLength(100));
+    // A regular crossword-mode stage in a new world remains part of its
+    // standard 100-stage sequence, even when its number is 51..55.
+    final world27Stage51 =
+        levelsForWorld(27).singleWhere((level) => level.number == 51);
+    expect(world27Stage51.type, PuzzleType.crossword);
+    expect(isWorldCrosswordBonus(world27Stage51), isFalse);
     expect(levels.where(isOptionalExpansionStage), hasLength(900));
     expect(worlds.every((world) => world.levelCount == 100), isTrue);
     for (final world in worlds) {
