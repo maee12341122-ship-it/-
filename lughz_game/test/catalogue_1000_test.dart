@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lughz/src/content.dart';
 import 'package:lughz/src/generated_catalogue_1000.dart';
 import 'package:lughz/src/generated_catalogue_5000_additions.dart';
+import 'package:lughz/src/services/remote_content_service.dart';
 import 'package:lughz/src/models.dart';
 import 'package:lughz/src/services/relation_logic.dart';
 
@@ -29,7 +30,9 @@ bool _hasMazePath(PuzzleLevel level) {
 }
 
 void main() {
-  group('LUGHZ global catalogue — 5,000 standard stages', () {
+  setUpAll(RemoteContentService.captureBundledCatalogue);
+
+  group('LUGHZ global catalogue — 5,000 stages including optional crosswords', () {
     test('has exactly 50 worlds and 5,000 unique stable stage IDs', () {
       expect(worlds.length, 50);
       expect(levels.length, 5000);
@@ -43,20 +46,18 @@ void main() {
         final stages = levelsForWorld(world.id);
         expect(world.levelCount, 100, reason: world.name);
         expect(stages.length, 100, reason: world.name);
-        final expectedNumbers = world.id <= 20
-            ? <int>{...List<int>.generate(50, (i) => i + 1), ...List<int>.generate(50, (i) => i + 56)}
-            : <int>{for (var number = 1; number <= 100; number++) number};
+        final expectedNumbers = <int>{for (var number = 1; number <= 100; number++) number};
         expect(stages.map((stage) => stage.number).toSet(),
             expectedNumbers, reason: world.name);
       }
     });
 
-    test('adds exactly 4,000 levels with balanced modes and difficulty per world', () {
-      expect(generatedCatalogue5000Additions.length, 4000);
+    test('adds exactly 3,900 levels with balanced modes and difficulty per world', () {
+      expect(generatedCatalogue5000Additions.length, 3900);
       expect(generatedCatalogue5000Additions.map((stage) => stage.id).toSet().length, 4000);
       for (final world in worlds) {
         final added = generatedCatalogue5000Additions.where((stage) => stage.world == world.id).toList();
-        expect(added.length, world.id <= 20 ? 50 : 100, reason: world.name);
+        expect(added.length, world.id <= 20 ? 45 : 100, reason: world.name);
         final modeCounts = <PuzzleType, int>{};
         for (final stage in added) {
           modeCounts.update(stage.type, (count) => count + 1, ifAbsent: () => 1);
@@ -65,14 +66,14 @@ void main() {
         final counts = modeCounts.values;
         expect(counts.reduce((a, b) => a > b ? a : b) - counts.reduce((a, b) => a < b ? a : b), lessThanOrEqualTo(1), reason: world.name);
         final difficultyCounts = <int, int>{for (var d = 1; d <= 5; d++) d: added.where((s) => s.difficulty == d).length};
-        expect(difficultyCounts, {for (var d = 1; d <= 5; d++) d: world.id <= 20 ? 10 : 20}, reason: world.name);
+        expect(difficultyCounts, {for (var d = 1; d <= 5; d++) d: world.id <= 20 ? 9 : 20}, reason: world.name);
       }
     });
 
     test('keeps every pre-existing stage ID and stage number intact', () {
       final addedIds = generatedCatalogue5000Additions.map((stage) => stage.id).toSet();
       final baseIds = levels.where((stage) => !addedIds.contains(stage.id)).map((stage) => stage.id).toSet();
-      expect(baseIds.length, 1000);
+      expect(baseIds.length, 1100, reason: '1,000 original stages + 100 bundled crosswords remain intact');
       expect(baseIds.intersection(addedIds), isEmpty);
       for (var world = 1; world <= 20; world++) {
         final original = levels.where((stage) => stage.world == world && stage.number <= 50).toList();
