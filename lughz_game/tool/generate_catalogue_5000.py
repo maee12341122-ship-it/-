@@ -321,8 +321,8 @@ def make_choice_5000(world, number, typ, seed):
         symbols = base.SYMBOLS
         rng_seed = seed + world * 313 + number * 19
         length = 2 + (rng_seed % 4)
-        start = (rng_seed // 7) % max(1, len(symbols) - length)
-        cycle = [symbols[(start + i * 3) % len(symbols)] for i in range(length)]
+        start = (rng_seed // 7) % max(1, len(symbols) - length + 1)
+        cycle = symbols[start:start + length]
         count = 7 + (rng_seed % 4)
         sequence = [cycle[i % length] for i in range(count)]
         answer = cycle[count % length]
@@ -417,8 +417,8 @@ def generate_stages():
             stage['difficulty'] = stage_difficulty(ordinal, 100)
             stages.append(stage)
             slot += 1
-    if len(stages) != 4000:
-        raise SystemExit(f"Expected exactly 4,000 additions, generated {len(stages)}")
+    if len(stages) != 3900:
+        raise SystemExit(f"Expected exactly 3,900 additions, generated {len(stages)}")
     ids = [s['id'] for s in stages]
     if len(ids) != len(set(ids)):
         raise SystemExit("New stage IDs are not unique")
@@ -463,9 +463,9 @@ def generate_stages():
     for stage in stages:
         by_world.setdefault(stage['world'], []).append(stage)
     for world in range(1, 51):
-        count = 50 if world <= 20 else 100
+        count = 45 if world <= 20 else 100
         items = by_world[world]
-        expected = list(range(56, 106)) if world <= 20 else list(range(1, 101))
+        expected = list(range(56, 101)) if world <= 20 else list(range(1, 101))
         if sorted(s['number'] for s in items) != expected:
             raise SystemExit(f"World {world}: wrong stage number range")
         modes = Counter(s['type'] for s in items)
@@ -530,7 +530,7 @@ def migration_sql(stages):
         "  select count(*) into v_count from public.levels l join _lughz_5000_stage_seed s on s.id=l.id where l.is_published and l.world_id=s.world_id and l.level_number=s.level_number;",
         "  select count(*) into v_unanswered from _lughz_5000_stage_seed s left join private.level_answers a on a.level_id=s.id where a.level_id is null;",
         "  select count(*) into v_bad_slots from _lughz_5000_stage_seed s left join public.levels l on l.id=s.id and l.world_id=s.world_id and l.level_number=s.level_number where l.id is null;",
-        "  if v_count <> 4000 or v_unanswered <> 0 or v_bad_slots <> 0 then raise exception 'LUGHZ 5000 verification failed: stages %, missing private answers %, invalid slots %',v_count,v_unanswered,v_bad_slots; end if;",
+        "  if v_count <> 3900 or v_unanswered <> 0 or v_bad_slots <> 0 then raise exception 'LUGHZ 5000 verification failed: stages %, missing private answers %, invalid slots %',v_count,v_unanswered,v_bad_slots; end if;",
         "end $$;","","commit;"]
     return "\n".join(lines) + "\n"
 
@@ -553,21 +553,21 @@ def main():
     difficulty_counts = Counter(s['difficulty'] for s in stages)
     lines = [
         "# توسعة LUGHZ إلى 5,000 مرحلة","",
-        "**الإضافة:** 4,000 مرحلة جديدة فوق الكتالوج الحالي البالغ 1,000 مرحلة.",
-        "**التوزيع:** العوالم 1–20 تحصل على 50 مرحلة مسار إضافي لكل عالم (الأرقام 56–105)، والعوالم 21–50 تحصل على 100 مرحلة لكل عالم.",
-        "**المجموع:** 50 عالماً × 100 مرحلة أساسية = 5,000 مرحلة أساسية. تحديات الكلمات المتقاطعة الاختيارية القديمة 51–55 لا تتغير.",
+        "**الإضافة:** 3,900 مرحلة جديدة فوق 1,000 مرحلة أساسية و100 شبكة كلمات متقاطعة اختيارية موجودة.",
+        "**التوزيع:** العوالم 1–20 تحصل على 45 مرحلة إضافية لكل عالم (الأرقام 56–100)، مع 5 شبكات الكلمات المتقاطعة القديمة (51–55). العوالم 21–50 تحصل على 100 مرحلة لكل عالم.",
+        "**المجموع النهائي:** 5,000 مرحلة محفوظة محلياً: 50 مرحلة أصلية + 5 شبكات قديمة + 45 إضافة في كل عالم من العوالم 1–20، و100 مرحلة في كل عالم من العوالم 21–50.",
         "**التوافق:** لا يعاد ترقيم أي معرف قديم ولا يتغير أي تقدم أو محفظة. المسارات الإضافية في العوالم 1–20 لا تعطل الانتقال التلقائي بين العوالم.",
         "**الأنماط:** توزع الإضافات على الأنماط النشطة الـ17 بفارق لا يتجاوز مرحلة واحدة إجمالاً، وكل عالم يحتوي كل نمط بتوزيع متوازن.",
-        "**الصعوبة:** الإضافة في كل عالم من العوالم القديمة تتوزع 10 مراحل على كل درجة؛ وكل عالم جديد يتوزع 20 مرحلة على كل درجة.",
+        "**الصعوبة:** الإضافات في كل عالم قديم تتوزع 9 مراحل لكل درجة؛ وكل عالم جديد يتوزع 20 مرحلة لكل درجة.",
         "**الأمان:** الإجابات وخرائط الربط والفهارس الصحيحة تبقى في private.level_answers سحابياً؛ لا تكتب في public_payload.",
         "**الأوفلاين:** تضاف المراحل إلى ملف Dart المحلي، مع نفس محرك الألغاز الحالي.","",
-        "## توزيع الأنماط في الإضافات الـ4,000","","| النمط | عدد الإضافات |","|---|---:|"]
+        "## توزيع الأنماط في الإضافات الـ3,900","","| النمط | عدد الإضافات |","|---|---:|"]
     for name,count in sorted(mode_counts.items()):
         lines.append(f"| {name} | {count} |")
     lines += ["","## توزيع الصعوبة","","| الصعوبة | العدد |","|---:|---:|"]
     for difficulty,count in sorted(difficulty_counts.items()):
         lines.append(f"| {difficulty} | {count} |")
-    lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL105 (50 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_to_5000.sql: إضافة العوالم والمراحل والإجابات الخاصة.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","ملف الترحيل يضيف 4,000 سجل فقط ولا يعدّل السجلات القديمة. يجب تطبيقه بعد أخذ نسخة احتياطية ومراجعة تعارضات CMS؛ يوقف الترحيل التنفيذ إذا كانت إحدى الخانات محجوزة لمعرف مختلف."]
+    lines += ["","## نطاق المعرّفات","","- العوالم 1–20: WxxL56 إلى WxxL100 (45 إضافة لكل عالم).","- العوالم 21–50: WxxL01 إلى WxxL100 (100 إضافة لكل عالم).","","## ملفات الإضافة","","- generated_catalogue_5000_additions.dart: المحتوى المحلي للأوفلاين.","- content_expansion_worlds.dart: بيانات العوالم الجديدة.","- 030_expand_catalogue_to_5000.sql: إضافة العوالم والمراحل والإجابات الخاصة.","- CATALOGUE_5000_ADDITIONS.csv: فهرس المراحل دون إجابات.","- catalogue_5000_expansion_test.dart: اختبارات التوزيع والتكامل.","","## ملاحظة تشغيل","","ملف الترحيل يضيف 4,000 سجل فقط ولا يعدّل السجلات القديمة. يجب تطبيقه بعد أخذ نسخة احتياطية ومراجعة تعارضات CMS؛ يوقف الترحيل التنفيذ إذا كانت إحدى الخانات محجوزة لمعرف مختلف."]
     REPORT_OUT.write_text("\n".join(lines) + "\n", encoding='utf-8')
     print(f"Generated {len(stages)} additive stages; standard catalogue target = 5,000.")
     print("Mode counts:", dict(mode_counts))
