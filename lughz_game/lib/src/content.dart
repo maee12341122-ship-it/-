@@ -618,7 +618,7 @@ bool isOptionalExpansionStage(PuzzleLevel level) =>
     level.world >= 1 &&
     level.world <= 20 &&
     level.number >= 56 &&
-    level.number <= 105;
+    level.number <= 100;
 
 /// A world opens after its original 50-stage journey is complete. Optional
 /// crossword challenges never relock a world that a player already reached.
@@ -643,9 +643,9 @@ bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
   // because this release reorders the catalogue by difficulty.
   final legacyPrevious = levels.where((item) {
     if (item.world != level.world || item.number >= level.number) return false;
-    if (isWorldCrosswordBonus(item)) return false;
     if (isOptionalExpansionStage(level)) {
-      return item.number <= 50 || isOptionalExpansionStage(item);
+      return !isWorldCrosswordBonus(item) &&
+          (item.number <= 50 || isOptionalExpansionStage(item));
     }
     return true;
   });
@@ -665,7 +665,8 @@ bool isLevelUnlocked(PuzzleLevel level, Set<String> completedIds) {
 PuzzleLevel nextPlayableLevel(Set<String> completedIds) {
   for (final world in worlds) {
     for (final level in levelsForWorld(world.id)) {
-      if (isWorldCrosswordBonus(level) || isOptionalExpansionStage(level)) continue;
+      if (isWorldCrosswordBonus(level)) continue;
+      if (isOptionalExpansionStage(level)) continue;
       if (!completedIds.contains(level.id) &&
           isLevelUnlocked(level, completedIds)) {
         return level;
