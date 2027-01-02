@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate the additive LUGHZ 5,000-stage catalogue; legacy records are immutable."""
 from __future__ import annotations
-import ast, csv, json
-from collections import Counter
+import ast, csv, json, re
+from collections import Counter, defaultdict
 from pathlib import Path
 import generate_catalogue_1000 as base
 
